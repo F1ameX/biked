@@ -53,7 +53,46 @@ func (r request) remoteJSON(endpoint string, v any) error {
 	return json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(v)
 }
 
-// Valhalla returns the routed geometry in GeoJSON and trip summary in km and seconds.
+// decodeRouteShape decodes the default six-digit Valhalla route geometry.
+func decodeRouteShape(shape string) ([]point, error) {
+	var line []point
+	index := 0
+	delta := func() (int64, bool) {
+		var code int64
+		for shift := uint(0); shift <= 30 && index < len(shape); shift += 5 {
+			char := shape[index]
+			index++
+			if char < 63 || char > 126 {
+				return 0, false
+			}
+			value := int64(char - 63)
+			code |= (value & 31) << shift
+			if value < 32 {
+				if code&1 != 0 {
+					return ^(code >> 1), true
+				}
+				return code >> 1, true
+			}
+		}
+		return 0, false
+	}
+	var lat, lon int64
+	for index < len(shape) {
+		dLat, okLat := delta()
+		dLon, okLon := delta()
+		lat, lon = lat+dLat, lon+dLon
+		if !okLat || !okLon || lat < -90e6 || lat > 90e6 || lon < -180e6 || lon > 180e6 {
+			return nil, problem{503, "INVALID_ROUTE_GEOMETRY"}
+		}
+		p := point{float64(lat) / 1e6, float64(lon) / 1e6}
+		if len(line) == 0 || line[len(line)-1] != p {
+			line = append(line, p)
+		}
+	}
+	return line, nil
+}
+
+// Valhalla returns the routed geometry as an encoded polyline and the trip summary in km and seconds.
 // Elevation is calculated from the height service for the actual road geometry.
 func (r request) plan(in routeInput) (any, error) {
 	base := strings.TrimRight(os.Getenv("VALHALLA_URL"), "/")
@@ -63,12 +102,12 @@ func (r request) plan(in routeInput) (any, error) {
 	if len(in.Waypoints) < 2 || len(in.Waypoints) > 128 {
 		return nil, invalid()
 	}
-	body := map[string]any{"locations": in.Waypoints, "costing": "bicycle", "shape_format": "geojson", "units": "kilometers", "costing_options": map[string]any{"bicycle": map[string]string{"bicycle_type": in.BikeType}}}
+	body := map[string]any{"locations": in.Waypoints, "costing": "bicycle", "units": "kilometers", "costing_options": map[string]any{"bicycle": map[string]string{"bicycle_type": in.BikeType}}}
 	raw, _ := json.Marshal(body)
 	var output struct {
 		Trip struct {
 			Legs []struct {
-				Shape struct{ Coordinates [][]float64 }
+				Shape string
 			}
 			Summary struct{ Length, Time float64 }
 		}
@@ -77,16 +116,15 @@ func (r request) plan(in routeInput) (any, error) {
 		return nil, e
 	}
 	line := []point{}
-	for _, l := range output.Trip.Legs {
-		for _, c := range l.Shape.Coordinates {
-			if len(c) < 2 {
-				return nil, problem{503, "INVALID_ROUTE_GEOMETRY"}
-			}
-			p := point{c[1], c[0]}
-			if len(line) == 0 || line[len(line)-1] != p {
-				line = append(line, p)
-			}
+	for _, leg := range output.Trip.Legs {
+		points, err := decodeRouteShape(leg.Shape)
+		if err != nil {
+			return nil, err
 		}
+		if len(line) > 0 && len(points) > 0 && line[len(line)-1] == points[0] {
+			points = points[1:]
+		}
+		line = append(line, points...)
 	}
 	if len(line) < 2 {
 		return nil, problem{422, "NO_ROUTE"}
@@ -126,7 +164,10 @@ func (r request) routes() (any, error) {
 		cond := ""
 		args := []any{r.user}
 		add := func(sql string, val any) { args = append(args, val); cond += " and " + fmt.Sprintf(sql, len(args)) }
-		if r.query.Get("scope") == "mine" {
+		switch r.query.Get("scope") {
+		case "community":
+			cond += " and owner_id<>$1 and visibility='public'"
+		case "mine":
 			cond += " and (owner_id=$1 or exists(select from app.saved_routes s where s.user_id=$1 and s.route_id=t.id))"
 		}
 		for key, column := range map[string]string{"difficulty": "difficulty", "bike_type": "bike_type"} {
@@ -219,6 +260,9 @@ func (r request) routes() (any, error) {
 	var input routeInput
 	if json.Unmarshal(r.body, &input) != nil {
 		return nil, invalid()
+	}
+	if r.op == "postRoutesByIdCopies" {
+		input.Visibility = "private"
 	}
 	plan, e := r.plan(input)
 	if e != nil || r.op == "postRoutesPreview" {

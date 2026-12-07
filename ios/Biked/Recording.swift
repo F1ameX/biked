@@ -2,13 +2,25 @@ import SwiftUI
 import CoreLocation
 import MapKit
 
-@MainActor final class Recorder: NSObject, ObservableObject, CLLocationManagerDelegate {
+@MainActor final class Recorder: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     @Published private(set) var journal = RideJournal()
     @Published var location: CLLocationCoordinate2D?
     @Published var speed = 0.0
     @Published var issue: String?
     @Published var synchronizing = false
-    var plannedRoute: UUID?
+    @Published private(set) var plannedLine: [CLLocationCoordinate2D] = []
+    @Published private(set) var plannedTitle: String?
+    private var plannedRoute: UUID?
+
+    func prepare(_ route: Entry) {
+        guard journal.state == .idle else {
+            issue = "Сначала завершите текущую тренировку."
+            return
+        }
+        plannedRoute = UUID(uuidString: route.id)
+        plannedTitle = route.text("title")
+        plannedLine = coordinates(route.fields["plan"]?["line"])
+    }
     private let manager = CLLocationManager()
     private let file: URL
     private let owner: UUID
@@ -69,14 +81,17 @@ import MapKit
         issue = error.localizedDescription
     }
     func pause() { change { $0.pause() }; manager.stopUpdatingLocation(); speed = 0 }
-    func finish() { change { try $0.finish(at:Date()) }; if journal.state == .idle { manager.stopUpdatingLocation(); plannedRoute = nil; speed = 0 } }
-    func discard() { change { $0.discardCurrent() }; manager.stopUpdatingLocation(); plannedRoute = nil }
+    func finish() { change { try $0.finish(at:Date()) }; if journal.state == .idle { manager.stopUpdatingLocation(); plannedRoute = nil; plannedTitle = nil; plannedLine = []; speed = 0 } }
+    func discard() { change { $0.discardCurrent() }; manager.stopUpdatingLocation(); plannedRoute = nil; plannedTitle = nil; plannedLine = [] }
     func sync(_ api: API) async {
         guard ready, !synchronizing, api.session?.user_id == owner else { return }
         synchronizing = true; defer { synchronizing = false }
         let encoder = JSONEncoder()
-        let formatter = ISO8601DateFormatter(); formatter.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
-        encoder.dateEncodingStrategy = .custom { date, e in var c = e.singleValueContainer(); try c.encode(formatter.string(from:date)) }
+        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        encoder.dateEncodingStrategy = .custom { date, e in
+            var container = e.singleValueContainer()
+            try container.encode(date.formatted(format))
+        }
         for ride in journal.pending {
             guard api.session?.user_id == owner else { return }
             do { _ = try await api.data("/rides","POST",bytes:encoder.encode(ride)); change { $0.acknowledge(ride.id) } }
@@ -95,6 +110,10 @@ struct RecordingScreen: View {
         ZStack(alignment:.bottom) {
             Map(position:$position) {
                 UserAnnotation()
+                if !recorder.plannedLine.isEmpty {
+                    MapPolyline(coordinates: recorder.plannedLine)
+                        .stroke(BikedColor.primary, style: StrokeStyle(lineWidth: 5, dash: [9, 5]))
+                }
                 if let points = recorder.journal.current?.track {
                     let groups = Dictionary(grouping:points,by:\.segment)
                     ForEach(groups.keys.sorted(),id:\.self) { key in
@@ -102,7 +121,18 @@ struct RecordingScreen: View {
                     }
                 }
             }.ignoresSafeArea(edges:.top)
+                .task(id: recorder.plannedLine.map { "\($0.latitude),\($0.longitude)" }) {
+                    guard !recorder.plannedLine.isEmpty else { return }
+                    let rect = recorder.plannedLine.map(MKMapPoint.init).reduce(MKMapRect.null) { rect, point in
+                        rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+                    }
+                    position = .rect(rect.insetBy(dx: -max(300, rect.width * 0.2),
+                                                 dy: -max(300, rect.height * 0.3)))
+                }
             VStack(spacing:12) {
+                if let title = recorder.plannedTitle {
+                    Label(title, systemImage: "map").accessibilityIdentifier("planned-route")
+                }
                 Button { expanded.toggle() } label: { Capsule().fill(BikedColor.secondary).frame(width:42,height:5).frame(height:24) }.accessibilityLabel("Показатели тренировки")
                 HStack {
                     metric("Время",Duration.seconds(Int(recorder.journal.current?.metrics.seconds ?? 0)).formatted(.time(pattern:.hourMinuteSecond)))

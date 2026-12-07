@@ -4,11 +4,14 @@ import UniformTypeIdentifiers
 
 struct CommunityScreen: View {
     @EnvironmentObject var api: API
-    @State private var section=0, revision=0
+    @State private var section=0
+    @State private var revision=0
     @State private var creating=false
     private let names=["Публикации","Испытания","Мероприятия","Маркет"]
     private let paths=["/posts","/challenges","/events","/listings"]
-    @State private var query="", category=""
+    @State private var query=""
+    @State private var category=""
+    @State private var maxPrice = ""
     var body: some View {
         VStack(spacing:8) {
             HStack {
@@ -19,6 +22,10 @@ struct CommunityScreen: View {
             SectionMenu(labels:names,selected:$section)
             if section>=2 {TextField("Поиск",text:$query).textFieldStyle(.roundedBorder).padding(.horizontal)}
             if section==3 {Picker("Категория",selection:$category){Text("Все").tag("");Text("Велосипеды").tag("bicycle");Text("Запчасти").tag("parts");Text("Экипировка").tag("gear")}.pickerStyle(.segmented).padding(.horizontal)}
+            if section == 3 {
+                TextField("Цена до, ₽", text: $maxPrice).keyboardType(.decimalPad)
+                    .textFieldStyle(.roundedBorder).padding(.horizontal)
+            }
             RemoteList(path:paths[section],query:filters,revision:revision,empty:["Публикаций пока нет","Испытаний пока нет","Выезды пока не запланированы","Объявлений пока нет"][section]){ item in
                 switch section {
                 case 0: PostCard(item:item){revision += 1}
@@ -32,7 +39,14 @@ struct CommunityScreen: View {
         .sheet(isPresented:$creating){CreateContent(kind:section){revision += 1}}
     }
     private var filters: [String:String] {
-        var f=[String:String]();if section>=2 && !query.isEmpty {f["q"]=query};if section==3 && !category.isEmpty {f["category"]=category};return f
+        var f=[String:String]();if section>=2 && !query.isEmpty {f["q"]=query};if section == 3 {
+            if !category.isEmpty { f["category"] = category }
+            if let amount = Double(maxPrice.replacingOccurrences(of: ",", with: ".")),
+               amount.isFinite, (0...1e12).contains(amount) {
+                f["max_price_minor"] = String(Int((amount * 100).rounded()))
+            }
+        }
+        return f
     }
 }
 func price(_ item: Entry) -> String {String(format:"%.2f",item.number("price_minor")/100)+" "+(item.text("currency") ?? "")}
@@ -53,6 +67,7 @@ struct PostCard: View {
             .task(id:id){author=(try? await api.entry("/users/"+id))?.text("display_name") ?? ""}}
         if !item.strings("photos").isEmpty {TabView {ForEach(item.strings("photos"),id:\.self){id in PrivateImage(id:id).clipped()}}.tabViewStyle(.page).frame(height:254)}
         Text(item.text("text") ?? "")
+        if let routeID = item.text("route_id") { AttachedRouteLink(id: routeID) }
         HStack(spacing:18) {
             Button {Task{await api.perform{_ = try await api.data("/posts/"+item.id+"/like",item.flag("liked") ? "DELETE":"PUT");refresh()}}} label:{Label("\(Int(item.number("likes")))",systemImage:item.flag("liked") ? "heart.fill":"heart")}
             NavigationLink {CommentsScreen(post:item.id)} label:{Label("\(Int(item.number("comments")))",systemImage:"bubble.left")}
@@ -61,7 +76,8 @@ struct PostCard: View {
     }.padding(14).background(.white.opacity(0.7),in:RoundedRectangle(cornerRadius:16)) }
 }
 struct CommentsScreen: View {
-    @EnvironmentObject var api: API;let post:String;@State private var text="", revision=0
+    @EnvironmentObject var api: API;let post:String;@State private var text=""
+    @State private var revision=0
     var body:some View{VStack{
         RemoteList(path:"/posts/"+post+"/comments",revision:revision,empty:"Комментариев пока нет"){item in Text(item.text("text") ?? "").frame(maxWidth:.infinity,alignment:.leading)}
         HStack{TextField("Комментарий",text:$text);Button("Отправить"){Task{await api.perform{_ = try await api.entry("/posts/"+post+"/comments","POST",["text":text]);text="";revision+=1}}}.disabled(text.isEmpty)}.padding()
@@ -79,6 +95,8 @@ struct EventDetail: View {
     @EnvironmentObject var api: API;let id:String;@State private var item:Entry?;@State private var revision=0
     var body:some View{VStack(alignment:.leading,spacing:12){if let item {
         Text(item.text("title") ?? "").font(.title2);Text(item.text("description") ?? "");Text(item.text("meeting_place") ?? "");Text(item.text("starts_at") ?? "").font(.caption)
+        if let routeID = item.text("route_id") { AttachedRouteLink(id: routeID) }
+        if let conditions = item.text("conditions") { Text(conditions) }
         ActionButton(item.flag("joined") ? "Отменить участие":"Принять участие"){Task{await api.perform{_ = try await api.data("/events/"+id+"/membership",item.flag("joined") ? "DELETE":"PUT");revision+=1}}}
         if item.flag("joined"){Text("Участники").font(.headline);RemoteList(path:"/events/"+id+"/participants",revision:revision){member in Text(member.text("display_name") ?? "")}}
         ReportButton(kind:"event",id:id)
@@ -89,32 +107,58 @@ struct ListingDetail:View {
     var body:some View{ScrollView{VStack(alignment:.leading,spacing:16){
         if !item.strings("photos").isEmpty{TabView{ForEach(item.strings("photos"),id:\.self){PrivateImage(id:$0).clipped()}}.tabViewStyle(.page).frame(height:254)}
         Text(item.text("title") ?? "").font(.title);Text(price(item)).font(.title2);Text(item.text("description") ?? "");Text(item.text("location") ?? "")
+        if let condition = item.text("condition") { Text(condition == "new" ? "Состояние: новое" : "Состояние: б/у") }
+        ForEach(Array((item.fields["attributes"]?.array ?? []).enumerated()), id: \.offset) { _, attribute in
+            if let name = attribute["name"]?.string, let value = attribute["value"]?.string {
+                LabeledContent(name, value: value)
+            }
+        }
         if item.text("seller_id")?.lowercased() != api.session?.user_id.uuidString.lowercased(){ActionButton("Связаться с продавцом"){Task{await api.perform{chat=try await api.entry("/listings/"+item.id+"/dialog","PUT")}}}}
         ReportButton(kind:"listing",id:item.id)
     }.padding()}.navigationTitle("Маркет").sheet(item:$chat){chat in NavigationStack{Conversation(id:chat.id,name:chat.fields["peer"]?["display_name"]?.string ?? "Продавец")}}
     }
 }
 struct ReportButton:View{
-    @EnvironmentObject var api: API;let kind:String;let id:String;@State private var open=false,reason=""
+    @EnvironmentObject var api: API;let kind:String;let id:String;@State private var open=false
+    @State private var reason=""
     var body:some View{Button{open=true}label:{Image(systemName:"flag")}.accessibilityLabel("Пожаловаться").alert("Причина жалобы",isPresented:$open){TextField("Причина",text:$reason);Button("Отправить"){Task{await api.perform{_ = try await api.entry("/reports","POST",["target_type":kind,"target_id":id,"reason":reason]);reason=""}}}.disabled(reason.isEmpty);Button("Отмена",role:.cancel){}}}
 }
 
 struct CreateContent: View {
     @EnvironmentObject var api:API;@Environment(\.dismiss) var dismiss
     let kind:Int;let done:()->Void
-    @State private var title="",detail="",place="",value="",category="gear",condition="used",visibility="public",metric="distance_m",busy=false
-    @State private var date=Date().addingTimeInterval(86400), end=Date().addingTimeInterval(7*86400)
+    @State private var title=""
+    @State private var detail=""
+    @State private var place=""
+    @State private var value=""
+    @State private var category="gear"
+    @State private var condition="used"
+    @State private var visibility="public"
+    @State private var metric="distance_m"
+    @State private var busy=false
+    @State private var date=Date().addingTimeInterval(86400)
+    @State private var end=Date().addingTimeInterval(7*86400)
     @State private var photos:[PhotosPickerItem]=[]
+    @State private var route: Entry?
+    @State private var choosingRoute = false
+    @State private var conditions = ""
+    @State private var listingDetails = ""
     var body:some View {NavigationStack{Form{
         if kind != 0 {TextField("Название",text:$title)}
         if kind != 1 {TextField(kind==0 ? "Текст публикации":"Описание",text:$detail,axis:.vertical)}
         if kind==0 || kind==3 {PhotosPicker(selection:$photos,maxSelectionCount:8,matching:.images){Label("Фото (\(photos.count))",systemImage:"photo.on.rectangle")}}
         if kind==0 {VisibilityPicker(value:$visibility)}
+        if kind == 0 || kind == 2 {
+            Button(route?.text("title") ?? "Прикрепить маршрут") { choosingRoute = true }
+            if route != nil { Button("Убрать маршрут") { route = nil } }
+        }
+        if kind == 2 { TextField("Условия участия", text: $conditions, axis: .vertical) }
+        if kind == 3 { TextField("Характеристики", text: $listingDetails, axis: .vertical) }
         if kind==1 {Picker("Показатель",selection:$metric){Text("Дистанция, м").tag("distance_m");Text("Время, с").tag("duration_s");Text("Число поездок").tag("ride_count")};TextField("Цель",text:$value).keyboardType(.decimalPad);DatePicker("Начало",selection:$date);DatePicker("Окончание",selection:$end)}
         if kind==2 {DatePicker("Начало",selection:$date);TextField("Место встречи",text:$place)}
         if kind==3 {Picker("Категория",selection:$category){Text("Экипировка").tag("gear");Text("Велосипед").tag("bicycle");Text("Запчасти").tag("parts")};Picker("Состояние",selection:$condition){Text("Новое").tag("new");Text("Б/у").tag("used")};TextField("Цена, ₽",text:$value).keyboardType(.decimalPad);TextField("Город",text:$place)}
         ActionButton("Сохранить"){Task{await submit()}}.disabled(busy)
-    }.navigationTitle(["Новая публикация","Личная цель","Новый выезд","Новое объявление"][kind]).toolbar{Button("Закрыть"){dismiss()}}}}
+    }.sheet(isPresented: $choosingRoute) { RoutePicker { route = $0 } }.navigationTitle(["Новая публикация","Личная цель","Новый выезд","Новое объявление"][kind]).toolbar{Button("Закрыть"){dismiss()}}}}
     private func submit() async{guard !busy else{return};busy=true;defer{busy=false};await api.perform{
         var body=[String:Any]();let number=Double(value.replacingOccurrences(of:",",with:".")) ?? -1
         switch kind {
@@ -122,6 +166,11 @@ struct CreateContent: View {
         case 1:body=["title":title,"metric":metric,"target":number,"starts_at":date.ISO8601Format(),"ends_at":end.ISO8601Format()]
         case 2:body=["title":title,"description":detail,"meeting_place":place,"starts_at":date.ISO8601Format()]
         default:guard number.isFinite,number>=0,number<=1e12 else{throw APIError.response(422,"INVALID_FIELDS")};body=["title":title,"description":detail,"category":category,"condition":condition,"price_minor":Int((number*100).rounded()),"currency":"RUB","location":place]
+        }
+        if kind == 0 || kind == 2, let route { body["route_id"] = route.id }
+        if kind == 2 && !conditions.isEmpty { body["conditions"] = conditions }
+        if kind == 3 && !listingDetails.isEmpty {
+            body["attributes"] = [["name": "Характеристики", "value": listingDetails]]
         }
         if kind==0 || kind==3 {var ids=[String]();for item in photos {ids.append(try await uploadPhoto(item,api:api,purpose:kind==0 ? "post":"listing"))};body["photos"]=ids}
         _ = try await api.entry(["/posts","/me/goals","/events","/listings"][kind],"POST",body);done();dismiss()

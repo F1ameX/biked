@@ -11,7 +11,9 @@ struct PeopleScreen:View {
     }.navigationTitle(title)}
 }
 struct MemberScreen:View{
-    @EnvironmentObject var api:API;let id:String;@State private var profile:Entry?,chat:Entry?,rev=0
+    @EnvironmentObject var api:API;let id:String;@State private var profile:Entry?
+    @State private var chat:Entry?
+    @State private var rev=0
     var body:some View{VStack(alignment:.leading,spacing:16){if let profile{
         if let avatar=profile.text("avatar_id"){PrivateImage(id:avatar).frame(width:82,height:82).clipShape(Circle())}
         Text(profile.text("display_name") ?? "").font(.title);Text(profile.text("bio") ?? "")
@@ -25,7 +27,10 @@ struct MemberScreen:View{
         .sheet(item:$chat){item in NavigationStack{Conversation(id:item.id,name:profile?.text("display_name") ?? "Диалог")}}}
 }
 struct ProfileScreen:View{
-    @EnvironmentObject var api:API;@State private var me:Entry?,stats:Entry?,section=0,rev=0
+    @EnvironmentObject var api:API;@State private var me:Entry?
+    @State private var stats:Entry?
+    @State private var section=0
+    @State private var rev=0
     var body:some View{VStack(alignment:.leading,spacing:12){
         if let me{VStack(alignment:.leading,spacing:8){HStack{if let avatar=me.text("avatar_id"){PrivateImage(id:avatar).frame(width:72,height:72).clipShape(Circle())};Text(me.text("display_name") ?? "").font(.title);Spacer()
             NavigationLink{SettingsScreen(profile:me){rev+=1}}label:{Image(systemName:"gearshape")}.accessibilityLabel("Настройки")}
@@ -57,10 +62,13 @@ struct RideDetail:View {
 struct SettingsScreen:View{
     @EnvironmentObject var api:API;@Environment(\.dismiss) var dismiss
     let profile:Entry;let changed:()->Void
-    @State private var name="",bio="",visibility="public",confirm=false
+    @State private var name=""
+    @State private var bio=""
+    @State private var visibility="public"
+    @State private var confirm=false
     @State private var avatar:PhotosPickerItem?
     var body:some View{Form{Section("Информация о профиле"){TextField("Имя",text:$name);TextField("О себе",text:$bio,axis:.vertical);PhotosPicker(selection:$avatar,matching:.images){Text(avatar==nil ? "Изменить аватар":"Фото выбрано")};VisibilityPicker(value:$visibility)
-        Button("Сохранить"){Task{await api.perform{var body:[String:Any]=["display_name":name,"visibility":visibility];if !bio.isEmpty{body["bio"]=bio};if let avatar{body["avatar_id"]=try await uploadPhoto(avatar,api:api,purpose:"avatar")};_ = try await api.entry("/me","PATCH",body);changed();dismiss()}}}}
+        Button("Сохранить"){Task{await api.perform{var body:[String:Any]=["display_name":name,"visibility":visibility,"bio":bio];if let avatar{body["avatar_id"]=try await uploadPhoto(avatar,api:api,purpose:"avatar")};_ = try await api.entry("/me","PATCH",body);changed();dismiss()}}}}
         NavigationLink("Настройки уведомлений"){PreferencesScreen()}
         if profile.flag("moderator"){NavigationLink("Жалобы"){ModerationScreen()}}
         Button("Выйти из аккаунта",role:.destructive){confirm=true}
@@ -75,25 +83,45 @@ struct PreferencesScreen:View {
     }.navigationTitle("Уведомления").task{await api.perform{let p=try await api.entry("/me/notification-preferences");values=Dictionary(uniqueKeysWithValues:keys.map{($0,p.flag($0))})}}}
 }
 struct ModerationScreen:View{
-    @EnvironmentObject var api:API;@State private var report:Entry?,rev=0,reason="",action="dismiss"
+    @EnvironmentObject var api:API;@State private var report:Entry?
+    @State private var rev=0
+    @State private var reason=""
+    @State private var action="dismiss"
     var body:some View{RemoteList(path:"/moderation/reports",revision:rev,empty:"Открытых жалоб нет"){r in Button(r.text("reason") ?? "Жалоба"){report=r}}
         .navigationTitle("Жалобы").sheet(item:$report){r in Form{Text(r.text("reason") ?? "");TextField("Основание решения",text:$reason);Picker("Решение",selection:$action){Text("Отклонить").tag("dismiss");if r.text("target_type")=="user"{Text("Заблокировать").tag("block_account")}else{Text("Удалить материал").tag("remove_content")}}
             Button("Применить решение"){Task{await api.perform{_ = try await api.entry("/moderation/reports/"+r.id+"/decision","PUT",["action":action,"reason":reason]);report=nil;reason="";rev+=1}}}.disabled(reason.isEmpty)
         }}}
 }
 struct ChatsScreen:View{
-    @EnvironmentObject var api:API;@State private var text="",rev=0,deleting:Entry?
+    @EnvironmentObject var api:API;@State private var text=""
+    @State private var rev=0
+    @State private var deleting:Entry?
     var body:some View{VStack{TextField("Поиск чатов",text:$text).padding();RemoteList(path:"/chats",query:["q":text],revision:rev,empty:"Диалогов пока нет"){c in
         HStack{NavigationLink{Conversation(id:c.id,name:c.fields["peer"]?["display_name"]?.string ?? "Диалог")}label:{VStack(alignment:.leading){Text(c.fields["peer"]?["display_name"]?.string ?? "");Text(c.text("last_text") ?? "").font(.footnote)}};Spacer();Button{deleting=c}label:{Image(systemName:"trash")}.accessibilityLabel("Удалить чат")}
     }}.navigationTitle("Мессенджер").confirmationDialog("Удалить чат из списка?",isPresented:Binding(get:{deleting != nil},set:{if !$0{deleting=nil}}),presenting:deleting){c in Button("Удалить",role:.destructive){Task{await api.perform{_ = try await api.data("/me/chats/"+c.id,"DELETE");rev+=1}}}}}
 }
 struct Conversation:View{
     @EnvironmentObject var api:API;let id:String;let name:String
-    @State private var text="",rev=0,client=UUID(),busy=false,photo:PhotosPickerItem?,photoID:String?
-    var body:some View{VStack{RemoteList(path:"/chats/"+id+"/messages",revision:rev,empty:"Сообщений пока нет"){m in VStack(alignment:.leading){if let p=m.text("photo_id"){PrivateImage(id:p).frame(width:160,height:140).clipped()};if let t=m.text("text"){Text(t)}}.padding(9).background(BikedColor.secondary.opacity(0.5),in:RoundedRectangle(cornerRadius:12)).frame(maxWidth:.infinity,alignment:m.text("sender_id")?.lowercased()==api.session?.user_id.uuidString.lowercased() ? .trailing:.leading)}
-        HStack{PhotosPicker(selection:$photo,matching:.images){Image(systemName:photo==nil ? "photo":"checkmark.circle")};TextField("Сообщение",text:$text);Button("Отправить"){Task{await send()}}.disabled(busy || (text.isEmpty && photo==nil))}.padding().disabled(busy)
-    }.navigationTitle(name).onChange(of:text){_,_ in client=UUID()}.onChange(of:photo){_,_ in photoID=nil;client=UUID()}
+    @State private var text=""
+    @State private var rev=0
+    @State private var client=UUID()
+    @State private var busy=false
+    @State private var photo:PhotosPickerItem?
+    @State private var photoID:String?
+    @State private var route: Entry?
+    @State private var choosingRoute = false
+    var body:some View{VStack{RemoteList(path:"/chats/"+id+"/messages",revision:rev,empty:"Сообщений пока нет"){m in VStack(alignment:.leading){if let p=m.text("photo_id"){PrivateImage(id:p).frame(width:160,height:140).clipped()};if let t=m.text("text"){Text(t)};if let routeID = m.text("route_id") { AttachedRouteLink(id: routeID) }}.padding(9).background(BikedColor.secondary.opacity(0.5),in:RoundedRectangle(cornerRadius:12)).frame(maxWidth:.infinity,alignment:m.text("sender_id")?.lowercased()==api.session?.user_id.uuidString.lowercased() ? .trailing:.leading)}
+        HStack{PhotosPicker(selection:$photo,matching:.images){Image(systemName:photo==nil ? "photo":"checkmark.circle")};Button { choosingRoute = true } label: { Image(systemName: route == nil ? "map" : "map.fill") }.accessibilityLabel("Прикрепить маршрут");TextField("Сообщение",text:$text);Button("Отправить"){Task{await send()}}.disabled(busy || (text.isEmpty && photo==nil && route==nil))}.padding().disabled(busy)
+        if let route {
+            HStack {
+                Text(route.text("title") ?? "Маршрут")
+                Button("Убрать маршрут") { self.route = nil; client = UUID() }
+            }.padding(.horizontal)
+        }
+    }.sheet(isPresented: $choosingRoute) { RoutePicker { route = $0; client = UUID() } }
+    .navigationTitle(name).onChange(of:text){_,_ in client=UUID()}.onChange(of:photo){_,_ in photoID=nil;client=UUID()}
     .task{while !Task.isCancelled{do{try await Task.sleep(for:.seconds(10));rev+=1}catch{return}}}}
     func send()async{guard !busy else{return};busy=true;defer{busy=false};await api.perform{var body:[String:Any]=["client_id":client.uuidString];if !text.isEmpty{body["text"]=text};if let photo{if photoID==nil{photoID=try await uploadPhoto(photo,api:api,purpose:"chat")};body["photo_id"]=photoID}
-        _ = try await api.entry("/chats/"+id+"/messages","POST",body);text="";photo=nil;photoID=nil;client=UUID();rev+=1}}
+        if let route { body["route_id"] = route.id }
+        _ = try await api.entry("/chats/"+id+"/messages","POST",body);text="";photo=nil;photoID=nil;route=nil;client=UUID();rev+=1}}
 }

@@ -17,3 +17,10 @@ class AnalysisTests(unittest.TestCase):
         text, guidance = summarize(Measurements([90]*12+[151]*12, [.4]*24, [.1]*24))
         self.assertIn("151°", text)
         self.assertIn("камерой", guidance[0])
+
+    def test_comparison_requires_previous_measurement(self):
+        measurement = Measurements([90]*12+[151]*12, [.1]*24, [.1]*24)
+        _, first = summarize(measurement)
+        self.assertEqual(len(first), 1)
+        _, repeated = summarize(measurement, "Угол в коленном суставе сбоку при разгибании — 145°.")
+        self.assertIn("изменение +6°", repeated[-1])

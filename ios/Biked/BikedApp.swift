@@ -10,7 +10,9 @@ import SwiftUI
 }
 struct LoginScreen: View {
     @EnvironmentObject var api: API
-    @State private var login="",password=""; @State private var register=false,busy=false
+    @State private var login=""
+    @State private var password=""; @State private var register=false
+    @State private var busy=false
     var body: some View { VStack(alignment:.leading,spacing:18){
         Label("Biked",systemImage:"bicycle").font(.largeTitle).foregroundStyle(BikedColor.accent)
         Text(register ? "Регистрация" : "Вход").font(.title2)
@@ -29,7 +31,7 @@ struct MainTabs: View {
     var body: some View {
         TabView(selection:$selected){
             NavigationStack{CommunityScreen()}.tabItem{Label("Главная",systemImage:"house")}.tag(0)
-            NavigationStack{RoutesScreen{route in recorder.plannedRoute=UUID(uuidString:route);selected=2}}.tabItem{Label("Маршруты",systemImage:"map")}.tag(1)
+            NavigationStack{RoutesScreen{route in recorder.prepare(route);selected=2}}.tabItem{Label("Маршруты",systemImage:"map")}.tag(1)
             NavigationStack{RecordingScreen()}.tabItem{Label("Запись",systemImage:"record.circle")}.tag(2)
             NavigationStack{FitHome()}.tabItem{Label("Байкфит",systemImage:"figure.outdoor.cycle")}.tag(3)
             NavigationStack{ProfileScreen()}.tabItem{Label("Профиль",systemImage:"person")}.tag(4)

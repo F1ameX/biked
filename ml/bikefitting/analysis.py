@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from math import acos, degrees, dist
 from pathlib import Path
+import re
 from statistics import median
 
 
@@ -83,7 +84,7 @@ def measure_clip(path: Path, model, side_view):
         capture.release()
 
 
-def summarize(m: Measurements):
+def summarize(m: Measurements, previous_summary: str = ""):
     extension = percentile(m.side, .9)
     excursion = extension - percentile(m.side, .1)
     if excursion < 15:
@@ -96,4 +97,15 @@ def summarize(m: Measurements):
         guidance = "Измерения спереди и сзади расходятся. Повторите запись с камерой по оси велосипеда."
     else:
         guidance = f"При сравнении вариантов посадки используйте измеренный угол {extension:.0f}° как исходное значение и повторите запись при той же нагрузке."
-    return summary, [guidance]
+    recommendations = [guidance]
+    previous = re.search(r"при разгибании — (\d{1,3})°", previous_summary)
+    if previous:
+        before = int(previous.group(1))
+        if 0 < before <= 180:
+            delta = round(extension) - before
+            change = f"изменение {delta:+d}°" if delta else "без изменения"
+            recommendations.append(
+                f"В прошлой сессии для этого велосипеда угол при разгибании был {before}°, "
+                f"сейчас {extension:.0f}° ({change}). Сравнивайте записи при одинаковом ракурсе и нагрузке."
+            )
+    return summary, recommendations

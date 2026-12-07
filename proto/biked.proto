@@ -23,5 +23,5 @@ message Operation {
 }
 message Result { int32 status = 1; bytes json = 2; }
 service BikeFit { rpc Analyze(FitRequest) returns (FitAnalysis); }
-message FitRequest { string side_id = 1; string front_id = 2; string rear_id = 3; double height_cm = 4; string bike_model = 5; }
+message FitRequest { string side_id = 1; string front_id = 2; string rear_id = 3; double height_cm = 4; string bike_model = 5; string previous_summary = 6; }
 message FitAnalysis { string summary = 1; repeated string recommendations = 2; }

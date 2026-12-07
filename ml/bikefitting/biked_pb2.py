@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0b\x62iked.proto\x12\x08\x62iked.v1\".\n\x0b\x43redentials\x12\r\n\x05login\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\"\x16\n\x05Token\x12\r\n\x05value\x18\x01 \x01(\t\"\x1b\n\x08Identity\x12\x0f\n\x07user_id\x18\x01 \x01(\t\"=\n\x07Session\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\x12\x12\n\nexpires_at\x18\x03 \x01(\t\"\x07\n\x05\x45mpty\"d\n\tOperation\x12\x14\n\x0coperation_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\x13\n\x0bresource_id\x18\x03 \x01(\t\x12\r\n\x05query\x18\x04 \x01(\t\x12\x0c\n\x04json\x18\x05 \x01(\x0c\"&\n\x06Result\x12\x0e\n\x06status\x18\x01 \x01(\x05\x12\x0c\n\x04json\x18\x02 \x01(\x0c\"g\n\nFitRequest\x12\x0f\n\x07side_id\x18\x01 \x01(\t\x12\x10\n\x08\x66ront_id\x18\x02 \x01(\t\x12\x0f\n\x07rear_id\x18\x03 \x01(\t\x12\x11\n\theight_cm\x18\x04 \x01(\x01\x12\x12\n\nbike_model\x18\x05 \x01(\t\"7\n\x0b\x46itAnalysis\x12\x0f\n\x07summary\x18\x01 \x01(\t\x12\x17\n\x0frecommendations\x18\x02 \x03(\t2\xca\x01\n\x04\x41uth\x12\x34\n\x08Register\x12\x15.biked.v1.Credentials\x1a\x11.biked.v1.Session\x12\x31\n\x05Login\x12\x15.biked.v1.Credentials\x1a\x11.biked.v1.Session\x12-\n\x06Verify\x12\x0f.biked.v1.Token\x1a\x12.biked.v1.Identity\x12*\n\x06Logout\x12\x0f.biked.v1.Token\x1a\x0f.biked.v1.Empty2?\n\x0b\x41pplication\x12\x30\n\x07\x45xecute\x12\x13.biked.v1.Operation\x1a\x10.biked.v1.Result2A\n\x07\x42ikeFit\x12\x36\n\x07\x41nalyze\x12\x14.biked.v1.FitRequest\x1a\x15.biked.v1.FitAnalysisB\x15Z\x13\x62iked/proto;bikedpbb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0b\x62iked.proto\x12\x08\x62iked.v1\".\n\x0b\x43redentials\x12\r\n\x05login\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\"\x16\n\x05Token\x12\r\n\x05value\x18\x01 \x01(\t\"\x1b\n\x08Identity\x12\x0f\n\x07user_id\x18\x01 \x01(\t\"=\n\x07Session\x12\x0f\n\x07user_id\x18\x01 \x01(\t\x12\r\n\x05token\x18\x02 \x01(\t\x12\x12\n\nexpires_at\x18\x03 \x01(\t\"\x07\n\x05\x45mpty\"d\n\tOperation\x12\x14\n\x0coperation_id\x18\x01 \x01(\t\x12\x0f\n\x07user_id\x18\x02 \x01(\t\x12\x13\n\x0bresource_id\x18\x03 \x01(\t\x12\r\n\x05query\x18\x04 \x01(\t\x12\x0c\n\x04json\x18\x05 \x01(\x0c\"&\n\x06Result\x12\x0e\n\x06status\x18\x01 \x01(\x05\x12\x0c\n\x04json\x18\x02 \x01(\x0c\"\x81\x01\n\nFitRequest\x12\x0f\n\x07side_id\x18\x01 \x01(\t\x12\x10\n\x08\x66ront_id\x18\x02 \x01(\t\x12\x0f\n\x07rear_id\x18\x03 \x01(\t\x12\x11\n\theight_cm\x18\x04 \x01(\x01\x12\x12\n\nbike_model\x18\x05 \x01(\t\x12\x18\n\x10previous_summary\x18\x06 \x01(\t\"7\n\x0b\x46itAnalysis\x12\x0f\n\x07summary\x18\x01 \x01(\t\x12\x17\n\x0frecommendations\x18\x02 \x03(\t2\xca\x01\n\x04\x41uth\x12\x34\n\x08Register\x12\x15.biked.v1.Credentials\x1a\x11.biked.v1.Session\x12\x31\n\x05Login\x12\x15.biked.v1.Credentials\x1a\x11.biked.v1.Session\x12-\n\x06Verify\x12\x0f.biked.v1.Token\x1a\x12.biked.v1.Identity\x12*\n\x06Logout\x12\x0f.biked.v1.Token\x1a\x0f.biked.v1.Empty2?\n\x0b\x41pplication\x12\x30\n\x07\x45xecute\x12\x13.biked.v1.Operation\x1a\x10.biked.v1.Result2A\n\x07\x42ikeFit\x12\x36\n\x07\x41nalyze\x12\x14.biked.v1.FitRequest\x1a\x15.biked.v1.FitAnalysisB\x15Z\x13\x62iked/proto;bikedpbb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -46,14 +46,14 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_OPERATION']._serialized_end=298
   _globals['_RESULT']._serialized_start=300
   _globals['_RESULT']._serialized_end=338
-  _globals['_FITREQUEST']._serialized_start=340
-  _globals['_FITREQUEST']._serialized_end=443
-  _globals['_FITANALYSIS']._serialized_start=445
-  _globals['_FITANALYSIS']._serialized_end=500
-  _globals['_AUTH']._serialized_start=503
-  _globals['_AUTH']._serialized_end=705
-  _globals['_APPLICATION']._serialized_start=707
-  _globals['_APPLICATION']._serialized_end=770
-  _globals['_BIKEFIT']._serialized_start=772
-  _globals['_BIKEFIT']._serialized_end=837
+  _globals['_FITREQUEST']._serialized_start=341
+  _globals['_FITREQUEST']._serialized_end=470
+  _globals['_FITANALYSIS']._serialized_start=472
+  _globals['_FITANALYSIS']._serialized_end=527
+  _globals['_AUTH']._serialized_start=530
+  _globals['_AUTH']._serialized_end=732
+  _globals['_APPLICATION']._serialized_start=734
+  _globals['_APPLICATION']._serialized_end=797
+  _globals['_BIKEFIT']._serialized_start=799
+  _globals['_BIKEFIT']._serialized_end=864
 # @@protoc_insertion_point(module_scope)

@@ -40,6 +40,8 @@ call("POST", "/auth/sessions", body={"login": "alice", "password": "wrong"}, exp
 call("POST", "/auth/sessions", body={"login": "alice", "password": "test password"}, expect=201)
 assert call("GET", "/me", a)["display_name"] == "alice"
 call("PATCH", "/me", a, {"visibility": "private", "bio": "Тест"})
+assert call("PATCH", "/me", a, {"bio": ""})["bio"] == ""
+assert call("GET", "/me", a)["bio"] == ""
 call("GET", "/users/" + alice["user_id"], b, expect=404)
 start, end = "2026-12-01T10:00:00Z", "2026-12-01T10:04:00Z"
 ride = {"client_id": identifier(), "started_at": start, "ended_at": end, "track": [

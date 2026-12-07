@@ -84,7 +84,14 @@ func (s *service) fitWorker() {
 		var in fitInput
 		_ = json.Unmarshal(raw, &in)
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		res, e := ml.Analyze(ctx, &pb.FitRequest{SideId: in.Side, FrontId: in.Front, RearId: in.Rear, HeightCm: in.Height, BikeModel: in.Model})
+		previousSummary, e := s.previousFitSummary(ctx, id, in.Model)
+		var res *pb.FitAnalysis
+		if e == nil {
+			res, e = ml.Analyze(ctx, &pb.FitRequest{SideId: in.Side, FrontId: in.Front, RearId: in.Rear,
+				HeightCm: in.Height, BikeModel: in.Model, PreviousSummary: previousSummary})
+		} else {
+			log.Printf("fit history: %v", e)
+		}
 		cancel()
 		state := "completed"
 		var result, failure any
@@ -104,6 +111,21 @@ func (s *service) fitWorker() {
 		}
 	}
 }
+
+// Only compare with the most recent completed session for the same user and bike.
+func (s *service) previousFitSummary(ctx context.Context, id, model string) (string, error) {
+	var summary string
+	err := s.db.QueryRow(ctx, `select coalesce(previous.result->>'summary','')
+        from app.fit_sessions previous join app.fit_sessions current on current.id=$1
+        where previous.user_id=current.user_id and previous.created_at<current.created_at
+          and previous.status='completed' and lower(trim(previous.payload->>'bike_model'))=lower(trim($2))
+        order by previous.created_at desc,previous.id desc limit 1`, id, model).Scan(&summary)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return summary, err
+}
+
 func (r request) media() (any, error) {
 	var g shared.Grant
 	var purpose string

@@ -14,6 +14,10 @@ func Contract() (*openapi3.T, error) {
 	if err != nil {
 		return nil, err
 	}
+	// An empty biography clears it. An omitted field leaves it unchanged.
+	for _, schema := range []string{"Profile", "ProfileEdit"} {
+		doc.Components.Schemas[schema].Value.Properties["bio"].Value.MinLength = 0
+	}
 	fit := doc.Components.Schemas["FitInput"].Value
 	video := fit.Properties["side_video_id"]
 	delete(fit.Properties, "second_video_id")

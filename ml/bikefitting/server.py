@@ -33,7 +33,7 @@ class Analyzer(biked_pb2_grpc.BikeFitServicer):
                     if not context.is_active():
                         context.abort(grpc.StatusCode.CANCELLED, "Анализ отменён.")
                     values.append(measure_clip(root / identifier, self.model, i == 0))
-            summary, recommendations = summarize(Measurements(*values))
+            summary, recommendations = summarize(Measurements(*values), request.previous_summary)
             return biked_pb2.FitAnalysis(summary=summary, recommendations=recommendations)
         except (ValueError, OSError) as exc:
             reason = str(exc) if isinstance(exc, AnalysisError) else "Не удалось открыть входные данные."
