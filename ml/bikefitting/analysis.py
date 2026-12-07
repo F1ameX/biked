@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 from statistics import median
 
+MIN_CONFIDENCE = 0.65
+
 
 class AnalysisError(ValueError):
     pass
@@ -31,15 +33,19 @@ class Measurements:
     second_view: str
 
 
-def measure_pose(points, side_view):
-    legs = [(points[hip], points[knee], points[ankle]) for hip, knee, ankle in ((11, 13, 15), (12, 14, 16))]
+def leg_points(points, side):
+    return [points[index + side] for index in (11, 13, 15)]
+
+
+def measure_pose(points, side_view, side=0):
+    legs = [leg_points(points, index) for index in range(2)]
     if side_view:
-        leg = max(legs, key=lambda group: min(p[2] for p in group))
-        if min(p[2] for p in leg) >= .65:
+        leg = legs[side]
+        if min(p[2] for p in leg) >= MIN_CONFIDENCE:
             return angle(*leg)
     else:
         hip_width = abs(legs[0][0][0] - legs[1][0][0])
-        if hip_width >= 8 and min(p[2] for leg in legs for p in leg) >= .65:
+        if hip_width >= 8 and min(p[2] for leg in legs for p in leg) >= MIN_CONFIDENCE:
             # Frontal-plane lateral deviation relative to the hip-to-ankle line.
             offsets = []
             for hip, knee, ankle in legs:
@@ -49,6 +55,25 @@ def measure_pose(points, side_view):
                 offsets.append(abs(knee[0] - hip[0] - t * (ankle[0] - hip[0])) / hip_width)
             return max(offsets)
     return None
+
+
+def measure_frames(poses, side_view):
+    side = 0
+    if side_view:
+        def score(index):
+            confidences = [min(p[2] for p in leg_points(pose, index)) for pose in poses]
+            usable = [confidence for confidence in confidences if confidence >= MIN_CONFIDENCE]
+            return len(usable), median(usable) if usable else 0
+        side = max(range(2), key=score)
+    values = []
+    for pose in poses:
+        try:
+            measured = measure_pose(pose, side_view, side)
+        except AnalysisError:
+            continue
+        if measured is not None:
+            values.append(measured)
+    return values
 
 
 def measure_clip(path: Path, model, side_view):
@@ -61,7 +86,7 @@ def measure_clip(path: Path, model, side_view):
         fps = capture.get(cv2.CAP_PROP_FPS)
         if not capture.isOpened() or not all(isfinite(x) and x > 0 for x in (count, fps)) or count/fps < 2:
             raise AnalysisError("Требуется читаемое видео не короче двух секунд.")
-        values = []
+        poses = []
         # Sample densely enough to observe several revolutions instead of averaging still frames.
         frames = min(int(count), max(1, round(6*fps)))
         samples = min(36, frames)
@@ -74,10 +99,10 @@ def measure_clip(path: Path, model, side_view):
             keypoints = result.keypoints
             if keypoints is None or len(keypoints.data) != 1:
                 continue
-            measured = measure_pose(keypoints.data[0].cpu().tolist(), side_view)
-            if measured is not None:
-                values.append(measured)
-        if len(values) < max(10, samples//2):
+            poses.append(keypoints.data[0].cpu().tolist())
+
+        values = measure_frames(poses, side_view)
+        if len(values) < max(10, samples // 2):
             raise AnalysisError("Недостаточно кадров с уверенно видимыми тазом, коленями и стопами одного велосипедиста.")
         return values
     finally:
@@ -108,3 +133,15 @@ def summarize(m: Measurements, previous_summary: str = ""):
                 f"сейчас {extension:.0f}° ({change}). Сравнивайте записи при одинаковом ракурсе и нагрузке."
             )
     return summary, recommendations
+
+
+def report_metrics(m: Measurements):
+    extension = percentile(m.side, .9)
+    return {
+        "knee_extension_deg": round(extension),
+        "knee_range_deg": round(extension - percentile(m.side, .1)),
+        "knee_offset_hip_width_ratio": round(median(m.second), 2),
+        "second_view": m.second_view,
+        "usable_side_frames": len(m.side),
+        "usable_second_frames": len(m.second),
+    }

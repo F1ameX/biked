@@ -65,7 +65,7 @@ struct FitDetail:View{
     @EnvironmentObject var api:API;let id:String;@State private var entry:Entry?
     @State private var error:String?
     @State private var reload=0
-    var body:some View{VStack(alignment:.leading,spacing:18){if let entry{Text(fitStatus(entry.text("status"))).font(.title2);if let r=entry.fields["result"]{Text(r["summary"]?.string ?? "");ForEach(r["recommendations"]?.array.compactMap(\.string) ?? [],id:\.self){Text($0)}};if let reason=entry.fields["failure"]?["reason"]?.string{Text(reason).foregroundStyle(BikedColor.error)}}
+    var body:some View{ScrollView{VStack(alignment:.leading,spacing:18){if let entry{Text(fitStatus(entry.text("status"))).font(.title2);if let r=entry.fields["result"]{Text(r["summary"]?.string ?? "");ForEach(r["recommendations"]?.array.compactMap(\.string) ?? [],id:\.self){Text($0)}};if let reason=entry.fields["failure"]?["reason"]?.string{Text(reason).foregroundStyle(BikedColor.error)}}
         if let error{Text(error);Button("Повторить"){reload+=1}}else if entry==nil || ["queued","processing"].contains(entry?.text("status") ?? ""){ProgressView()};Spacer()
-    }.padding().navigationTitle("Результат").task(id:reload){error=nil;do{while !Task.isCancelled{let e=try await api.entry("/bike-fit/sessions/"+id);entry=e;if ["completed","failed"].contains(e.text("status") ?? ""){break};try await Task.sleep(for:.seconds(3))}}catch{if !Task.isCancelled{self.error=error.localizedDescription}}}}
+    }.frame(maxWidth:.infinity,alignment:.leading).padding()}.navigationTitle("Результат").task(id:reload){error=nil;do{while !Task.isCancelled{let e=try await api.entry("/bike-fit/sessions/"+id);entry=e;if ["completed","failed"].contains(e.text("status") ?? ""){break};try await Task.sleep(for:.seconds(3))}}catch{if !Task.isCancelled{self.error=error.localizedDescription}}}}
 }

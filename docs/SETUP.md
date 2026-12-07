@@ -43,3 +43,15 @@ make local
 Для продолжения сначала проверьте сборку iOS, вход и вкладки, затем фоновую запись, повторную синхронизацию, результат двух видео и сравнение экранов с исходной Figma.
 
 Если активны только Command Line Tools, для сборки и тестов укажите полный Xcode через `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. Для проверки дорожного маршрута со своего компьютера нужен явный `VALHALLA_URL`. Без него сервис возвращает `503 ROUTING_UNAVAILABLE`.
+
+### Байкфит на Mac с локальной LLM
+
+```sh
+export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+make fit-setup
+make fit-local
+```
+
+Нужны Go 1.26+, PostgreSQL 17, Homebrew и uv. Подготовка устанавливает Python-зависимости и llama.cpp и проверяет контрольные суммы весов YOLO11n Pose и Qwen3-4B-Instruct-2507 Q4_K_M. Вес Qwen занимает около 2,5 ГБ. `make fit-local` запускает оба анализатора, API и временный PostgreSQL на loopback. Откройте Biked в симуляторе после сообщения «Байкфит: YOLO и локальная Qwen готовы». Сценарии и файлы для проверки описаны в [BIKE_FIT_TEST.md](BIKE_FIT_TEST.md).
+
+Если уже занят 8080, можно поднять отдельный стек командой `BIKED_LOCAL_PORT=18080 make fit-local` и задать для сборки iOS `BIKED_API_URL=http://localhost:18080/api/v1`.

@@ -6,8 +6,13 @@ cd "$(dirname "$0")/.."
 for dependency in go initdb pg_ctl psql python3 openssl curl; do
     command -v "$dependency" >/dev/null || { echo "Не найдена команда: $dependency" >&2; exit 1; }
 done
-if lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "Порт 8080 занят. Остановите предыдущий локальный сервер Biked." >&2
+http_port="${BIKED_LOCAL_PORT:-8080}"
+if [[ ! "$http_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$http_port < 1024 || 10#$http_port > 65535 )); then
+    echo "BIKED_LOCAL_PORT должен быть в диапазоне 1024–65535." >&2
+    exit 1
+fi
+if lsof -nP -iTCP:"$http_port" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "Порт $http_port занят. Остановите предыдущий локальный сервер Biked." >&2
     exit 1
 fi
 
@@ -33,9 +38,43 @@ print(*(sock.getsockname()[1] for sock in sockets))
 PY
 )"
 export DATABASE_URL="postgres://localhost:$db_port/postgres?sslmode=disable"
-export AUTH_ADDR="127.0.0.1:$auth_port" APP_ADDR="127.0.0.1:$app_port" HTTP_LISTEN="127.0.0.1:8080"
-export AUTH_LISTEN="$AUTH_ADDR" APP_LISTEN="$APP_ADDR" PUBLIC_URL="http://localhost:8080"
+export AUTH_ADDR="127.0.0.1:$auth_port" APP_ADDR="127.0.0.1:$app_port" HTTP_LISTEN="127.0.0.1:$http_port"
+export AUTH_LISTEN="$AUTH_ADDR" APP_LISTEN="$APP_ADDR" PUBLIC_URL="http://localhost:$http_port"
 export MEDIA_ROOT="$runtime/media" MEDIA_SIGNING_KEY="$(openssl rand -hex 32)"
+
+if [[ "${BIKED_WITH_FIT:-0}" == 1 ]]; then
+    fit_python="${BIKED_FIT_PYTHON:-$PWD/.ml-models/venv/bin/python}"
+    pose_model="$PWD/.ml-models/yolo11n-pose.pt"
+    llm_model="$PWD/.ml-models/qwen3-4b-instruct-q4_k_m.gguf"
+    [[ -x "$fit_python" && -f "$pose_model" && -f "$llm_model" ]] &&
+        command -v llama-server >/dev/null || {
+        echo "Для байкфита выполните make fit-setup." >&2
+        exit 1
+    }
+    read -r ml_port llm_port <<< "$(python3 - <<'PYPORTS'
+import socket
+sockets = [socket.socket() for _ in range(2)]
+for sock in sockets:
+    sock.bind(("127.0.0.1", 0))
+print(*(sock.getsockname()[1] for sock in sockets))
+PYPORTS
+)"
+    export ML_LISTEN="127.0.0.1:$ml_port" ML_ADDR="127.0.0.1:$ml_port"
+    export FIT_LLM_URL="http://127.0.0.1:$llm_port" POSE_WEIGHTS="$pose_model"
+    export YOLO_CONFIG_DIR="$runtime/ultralytics" MPLCONFIGDIR="$runtime/matplotlib"
+    mkdir -p "$MEDIA_ROOT" "$YOLO_CONFIG_DIR" "$MPLCONFIGDIR"
+    llama-server -m "$llm_model" -a biked-fit --host 127.0.0.1 --port "$llm_port" \
+        -c 2048 -np 1 >"$runtime/llm.log" 2>&1 &
+    pids+=("$!")
+    "$fit_python" ml/bikefitting/server.py >"$runtime/ml.log" 2>&1 &
+    pids+=("$!")
+    for _ in {1..90}; do
+        if curl -fsS --max-time 1 "$FIT_LLM_URL/health" -o /dev/null 2>/dev/null; then break; fi
+        if ! kill -0 "${pids[@]}" 2>/dev/null; then cat "$runtime/"{llm,ml}.log >&2; exit 1; fi
+        sleep 1
+    done
+    curl -fsS --max-time 2 "$FIT_LLM_URL/health" -o /dev/null || { cat "$runtime/llm.log" >&2; exit 1; }
+fi
 
 initdb --no-locale -E UTF8 -D "$runtime/db" >"$runtime/init.log"
 pg_ctl -D "$runtime/db" -l "$runtime/db.log" -o "-h 127.0.0.1 -p $db_port -k '$runtime'" -w start
@@ -49,8 +88,9 @@ done
 for _ in {1..50}; do
     if curl -fsS --max-time 1 "$PUBLIC_URL/api/v1/openapi.json" -o /dev/null 2>/dev/null; then
         echo "Biked API готов: $PUBLIC_URL/api/v1"
-        while kill -0 "${pids[0]}" "${pids[1]}" "${pids[2]}" 2>/dev/null; do sleep 1; done
-        cat "$runtime/"{auth,app,gateway}.log >&2
+        if [[ "${BIKED_WITH_FIT:-0}" == 1 ]]; then echo "Байкфит: YOLO и локальная Qwen готовы. Логи: $runtime"; fi
+        while kill -0 "${pids[@]}" 2>/dev/null; do sleep 1; done
+        cat "$runtime/"*.log >&2
         exit 1
     fi
     sleep .2
