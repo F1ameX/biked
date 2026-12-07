@@ -1,43 +1,63 @@
-"""Generate a local text report from validated measurements and fixed observations."""
+"""Explain the measured knee angle using the local language model."""
 import json
 import os
 import urllib.request
 
 
-def write_report(metrics, observations):
+from analysis import saddle_plan
+
+
+EXPLANATIONS = {
+    "raise": [
+        "При более высоком седле нога сможет чуть больше разогнуться в нижней части оборота.",
+        "Колено остаётся сильнее согнутым, чем в ориентире, и небольшой подъём седла может дать ноге больше разгибания.",
+    ],
+    "lower": [
+        "При более низком седле колено сохранит больший сгиб в нижней части оборота.",
+        "Колено разгибается сильнее ориентира, и небольшое опускание седла может уменьшить разгибание ноги.",
+    ],
+    "keep": [
+        "Сгибание колена укладывается в ориентир, поэтому по этому замеру менять высоту не требуется.",
+        "В нижней части оборота сгибание колена остаётся в пределах ориентира.",
+    ],
+    "borderline": [
+        "Разница с границей ориентира мала для вывода об изменении высоты по этому замеру.",
+        "Сгибание близко к границе ориентира, поэтому лучше сохранить текущую настройку.",
+    ],
+}
+
+SYSTEM_PROMPT = (
+    "Выбери одно короткое обоснование к оценке сгибания колена и действию с седлом. "
+    "Верни выбранную фразу из допустимых вариантов дословно. Само действие уже "
+    "показано отдельно. Не добавляй выводы о комфорте и советы о пересъёмке."
+)
+
+
+def write_report(metrics, action):
     endpoint = os.environ.get("FIT_LLM_URL")
     if not endpoint:
         return None
 
+    plan, _ = saddle_plan(metrics["knee_flexion_deg"])
+    options = EXPLANATIONS[plan]
     schema = {
         "type": "object",
-        "properties": {
-            "analysis": {"type": "string"},
-            "recommendations": {"type": "array", "minItems": 1, "maxItems": 2,
-                                "items": {"type": "string"}},
-        },
-        "required": ["analysis", "recommendations"],
+        "properties": {"analysis": {"type": "string", "enum": options}},
+        "required": ["analysis"],
         "additionalProperties": False,
     }
     payload = {
         "model": "biked-fit",
         "temperature": 0,
-        "max_tokens": 250,
+        "max_tokens": 150,
         "response_format": {"type": "json_schema", "json_schema": {"name": "bike_fit", "schema": schema}},
         "messages": [
-            {"role": "system", "content": (
-                "Ты помощник по велопосадке. Пиши кратко на русском. Числовые измерения уже "
-                "показаны пользователю отдельно. Поле analysis — одно предложение без чисел: "
-                "объясни вывод knee_flexion_assessment о сгибании колена относительно ориентира. "
-                "Этот вывод готов и не подлежит пересмотру. Второй ракурс даёт отдельное наблюдение "
-                "за боковым движением колена. Учитывай ракурс из second_view. "
-                "В recommendations предложи до двух конкретных действий из этого списка: "
-                "закрепить камеру, снять полный ход ног, повторить оба ракурса при одинаковой "
-                "нагрузке и сравнить с прошлой записью. Не предлагай менять настройки велосипеда. "
-                "Не делай вывода о здоровье или правильности посадки. Верни JSON без чисел в тексте."
-            )},
-            {"role": "user", "content": json.dumps(
-                {"measurements": metrics, "observations": observations}, ensure_ascii=False)},
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": json.dumps({
+                "assessment": metrics["knee_flexion_assessment"],
+                "planned_action": action,
+                "options": options,
+            }, ensure_ascii=False)},
         ],
     }
     request = urllib.request.Request(
@@ -48,12 +68,7 @@ def write_report(metrics, observations):
     )
     with urllib.request.urlopen(request, timeout=45) as response:
         raw = json.load(response)["choices"][0]["message"]["content"]
-    result = json.loads(raw)
-    analysis = result["analysis"]
-    recommendations = result["recommendations"]
-    if (not isinstance(analysis, str) or not 1 <= len(analysis.strip()) <= 850
-            or not isinstance(recommendations, list) or not 1 <= len(recommendations) <= 2
-            or not all(isinstance(item, str) and 1 <= len(item.strip()) <= 400 for item in recommendations)
-            or any(character.isdigit() for text in [analysis, *recommendations] for character in text)):
-        raise ValueError("Invalid result shape")
-    return analysis.strip(), [item.strip() for item in recommendations]
+    analysis = json.loads(raw)["analysis"]
+    if analysis not in options:
+        raise ValueError("Invalid bike-fit explanation")
+    return analysis

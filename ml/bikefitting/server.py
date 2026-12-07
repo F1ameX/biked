@@ -42,11 +42,9 @@ class Analyzer(biked_pb2_grpc.BikeFitServicer):
             metrics = report_metrics(measurements)
             summary, recommendations = summarize(metrics, request.previous_summary)
             try:
-                report = write_report(metrics, [summary, *recommendations])
-                if report:
-                    explanation, checks = report
+                explanation = write_report(metrics, recommendations[0])
+                if explanation:
                     summary = f"{summary}\n\n{explanation}"
-                    recommendations = list(dict.fromkeys([*recommendations, *checks]))
                     logging.info("Generated local LLM report")
             except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
                 logging.warning("Local LLM report unavailable (%s)", type(exc).__name__)

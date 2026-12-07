@@ -34,7 +34,7 @@ def upload(path, token):
     return ticket["file_id"]
 
 
-def run_sample(name, token, side, rear, expected="completed", assessment=None):
+def run_sample(name, token, side, rear, expected="completed", assessment=None, action=None):
     clips = [upload(path, token) for path in (side, rear)]
     job = api("/bike-fit/sessions", "POST", {
         "client_id": str(uuid4()), "side_video_id": clips[0], "second_video_id": clips[1],
@@ -52,6 +52,8 @@ def run_sample(name, token, side, rear, expected="completed", assessment=None):
                     raise RuntimeError("Completed with baseline measurements but no LLM report")
                 if assessment and not report["summary"].startswith(assessment):
                     raise RuntimeError(f"Expected assessment {assessment}, got {report['summary']}")
+                if action and action not in report["recommendations"][0]:
+                    raise RuntimeError(f"Expected saddle action {action}, got {report['recommendations']}")
             elif "Недостаточно кадров" not in job.get("failure", {}).get("reason", ""):
                 raise RuntimeError(f"Expected rejection for missing pose, got {job}")
             print(json.dumps({"sample": name, **job}, ensure_ascii=False, indent=2), flush=True)
@@ -68,9 +70,9 @@ if args.reference_side:
     # A shared rear clip exercises the two-video upload without changing the side comparator.
     rear = args.samples / "positive-rear.mp4"
     run_sample("before", token, args.reference_side / "attempt-1.mp4", rear,
-               assessment="Колено остаётся более согнутым")
+               assessment="Колено остаётся более согнутым", action="поднять седло на 5 мм")
     after = run_sample("after", token, args.reference_side / "attempt-2.mp4", rear,
-                       assessment="Сгибание колена в пределах ориентира")
+                       assessment="Сгибание колена в пределах ориентира", action="Оставьте текущую высоту")
     if not any("изменение +" in text for text in after["result"]["recommendations"]):
         raise RuntimeError("Expected a higher extension angle in the second report")
 else:

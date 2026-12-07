@@ -161,6 +161,29 @@ def report_metrics(m: Measurements):
     }
 
 
+def saddle_plan(flexion):
+    low, high = KNEE_FLEXION_REFERENCE
+    deviation = max(low - flexion, flexion - high)
+    if deviation <= 0:
+        return "keep", 0
+    if deviation <= 2:
+        return "borderline", 0
+    # Trial steps for a rough 2D estimate, independent of any conversion to millimeters.
+    return ("raise" if flexion > high else "lower"), (10 if deviation >= 10 else 5)
+
+
+def saddle_action(flexion):
+    plan, step = saddle_plan(flexion)
+    if plan == "keep":
+        return "Оставьте текущую высоту седла."
+    if plan == "borderline":
+        return "Пока оставьте высоту седла. Замер близок к границе ориентира."
+
+    direction = "поднять" if plan == "raise" else "опустить"
+    return (f"Отметьте текущую высоту и попробуйте {direction} седло на {step} мм. "
+            "Проверьте ощущения на станке. Если стало менее удобно, вернитесь к исходной высоте.")
+
+
 def summarize(metrics, previous_summary: str = ""):
     extension = metrics["knee_extension_deg"]
     flexion = metrics["knee_flexion_deg"]
@@ -172,10 +195,7 @@ def summarize(metrics, previous_summary: str = ""):
                f"{extension}°, сгибание от прямой ноги — {flexion}° (ориентир {low}–{high}°). "
                f"Диапазон движения — {excursion}°. Отклонение колена от линии таз–стопа "
                f"в долях ширины таза ({view}): {offset:.2f}.")
-    guidance = "Повторите съёмку при той же нагрузке и сравните угол сгибания колена."
-    if not low <= flexion <= high:
-        guidance = "Проверьте высоту седла и повторите съёмку в том же ракурсе при той же нагрузке."
-    recommendations = [guidance]
+    recommendations = [saddle_action(flexion)]
     previous = re.search(rf"при {EXTENSION_LABEL} угол в суставе — (\d{{1,3}})°", previous_summary, re.I)
     if previous:
         before = int(previous.group(1))

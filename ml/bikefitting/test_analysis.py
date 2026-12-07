@@ -1,7 +1,7 @@
 import unittest
 from analysis import (
     AnalysisError, Measurements, angle, measure_extension, measure_frames, measure_pose,
-    report_metrics, summarize,
+    report_metrics, saddle_action, summarize,
 )
 
 
@@ -42,7 +42,20 @@ class AnalysisTests(unittest.TestCase):
                 self.assertIn(label, text)
                 self.assertIn(f"{180 - peak}°", text)
                 self.assertIn("(сзади): 0.40", text)
-                self.assertEqual("высоту седла" in guidance[0], not 140 <= peak <= 150)
+                self.assertEqual(guidance[0], saddle_action(180 - peak))
+
+    def test_saddle_action_uses_bounded_trial_steps(self):
+        for flexion, expected in (
+            (45, "поднять седло на 5 мм"),
+            (50, "поднять седло на 10 мм"),
+            (25, "опустить седло на 5 мм"),
+            (20, "опустить седло на 10 мм"),
+            (39, "Оставьте текущую высоту"),
+            (41, "Пока оставьте высоту"),
+            (29, "Пока оставьте высоту"),
+        ):
+            with self.subTest(flexion=flexion):
+                self.assertIn(expected, saddle_action(flexion))
 
     def test_comparison_requires_same_measurement_method(self):
         metrics = report_metrics(Measurements(pedaling(145), [.1]*24, "front"))
