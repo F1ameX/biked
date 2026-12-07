@@ -5,3 +5,9 @@ xcuserdata/
 .env
 *.xcuserstate
 Design/*.fig
+.media/
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.ml-models/
