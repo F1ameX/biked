@@ -1,14 +1,17 @@
 """Exercise both bike-fit outcomes through the running local gateway."""
+import argparse
 import json
 import os
-import sys
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
 ROOT = f"http://localhost:{os.environ.get('BIKED_LOCAL_PORT', '8080')}/api/v1"
-samples = Path(sys.argv[1] if len(sys.argv) > 1 else ".ml-models/samples")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("samples", type=Path, nargs="?", default=Path(".ml-models/samples"))
+parser.add_argument("--reference-side", type=Path, help="Directory with attempt-1.mp4 and attempt-2.mp4")
+args = parser.parse_args()
 
 
 def api(path, method="GET", payload=None, token=None):
@@ -31,8 +34,8 @@ def upload(path, token):
     return ticket["file_id"]
 
 
-def run_sample(name, token, expected):
-    clips = [upload(samples / f"{name}-{view}.mp4", token) for view in ("side", "rear")]
+def run_sample(name, token, side, rear, expected="completed", assessment=None):
+    clips = [upload(path, token) for path in (side, rear)]
     job = api("/bike-fit/sessions", "POST", {
         "client_id": str(uuid4()), "side_video_id": clips[0], "second_video_id": clips[1],
         "second_view": "rear", "height_cm": 175, "bike_model": "Bike Fit Smoke Test",
@@ -47,10 +50,12 @@ def run_sample(name, token, expected):
                 report = job["result"]
                 if "\n\n" not in report["summary"] or not report["recommendations"]:
                     raise RuntimeError("Completed with baseline measurements but no LLM report")
+                if assessment and not report["summary"].startswith(assessment):
+                    raise RuntimeError(f"Expected assessment {assessment}, got {report['summary']}")
             elif "Недостаточно кадров" not in job.get("failure", {}).get("reason", ""):
                 raise RuntimeError(f"Expected rejection for missing pose, got {job}")
             print(json.dumps({"sample": name, **job}, ensure_ascii=False, indent=2), flush=True)
-            return
+            return job
         time.sleep(1)
     raise RuntimeError(f"{name}: timed out")
 
@@ -58,5 +63,17 @@ def run_sample(name, token, expected):
 session = api("/auth/register", "POST", {
     "login": f"fit-smoke-{uuid4()}", "password": str(uuid4())
 })
-run_sample("positive", session["token"], "completed")
-run_sample("negative", session["token"], "failed")
+token = session["token"]
+if args.reference_side:
+    # A shared rear clip exercises the two-video upload without changing the side comparator.
+    rear = args.samples / "positive-rear.mp4"
+    run_sample("before", token, args.reference_side / "attempt-1.mp4", rear,
+               assessment="Колено остаётся более согнутым")
+    after = run_sample("after", token, args.reference_side / "attempt-2.mp4", rear,
+                       assessment="Сгибание колена в пределах ориентира")
+    if not any("изменение +" in text for text in after["result"]["recommendations"]):
+        raise RuntimeError("Expected a higher extension angle in the second report")
+else:
+    for name, status in (("positive", "completed"), ("negative", "failed")):
+        run_sample(name, token, args.samples / f"{name}-side.mp4",
+                   args.samples / f"{name}-rear.mp4", status)

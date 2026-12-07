@@ -39,13 +39,14 @@ class Analyzer(biked_pb2_grpc.BikeFitServicer):
                         context.abort(grpc.StatusCode.CANCELLED, "Анализ отменён.")
                     values.append(measure_clip(root / identifier, self.model, i == 0))
             measurements = Measurements(*values, second_view)
-            summary, recommendations = summarize(measurements, request.previous_summary)
+            metrics = report_metrics(measurements)
+            summary, recommendations = summarize(metrics, request.previous_summary)
             try:
-                report = write_report(report_metrics(measurements), [summary, *recommendations])
+                report = write_report(metrics, [summary, *recommendations])
                 if report:
                     explanation, checks = report
                     summary = f"{summary}\n\n{explanation}"
-                    recommendations = list(dict.fromkeys([*recommendations[1:], *checks]))
+                    recommendations = list(dict.fromkeys([*recommendations, *checks]))
                     logging.info("Generated local LLM report")
             except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
                 logging.warning("Local LLM report unavailable (%s)", type(exc).__name__)

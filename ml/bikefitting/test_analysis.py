@@ -1,5 +1,12 @@
 import unittest
-from analysis import AnalysisError, Measurements, angle, measure_frames, measure_pose, summarize
+from analysis import (
+    AnalysisError, Measurements, angle, measure_extension, measure_frames, measure_pose,
+    report_metrics, summarize,
+)
+
+
+def pedaling(peak):
+    return [90, 95, 103, 115, 127, peak, 127, 115, 103, 95] * 3
 
 
 class AnalysisTests(unittest.TestCase):
@@ -11,20 +18,38 @@ class AnalysisTests(unittest.TestCase):
 
     def test_static_pose(self):
         with self.assertRaises(AnalysisError):
-            summarize(Measurements([100] * 16, [.1]*16, "front"))
+            measure_extension([100] * 16)
 
-    def test_measured_result(self):
-        text, guidance = summarize(Measurements([90]*12+[151]*12, [.4]*24, "rear"))
-        self.assertIn("151°", text)
-        self.assertIn("(сзади): 0.40", text)
-        self.assertIn("151°", guidance[0])
+    def test_single_movement_does_not_produce_an_assessment(self):
+        with self.assertRaises(AnalysisError):
+            measure_extension(pedaling(145)[:10] + [90] * 20)
 
-    def test_comparison_requires_previous_measurement(self):
-        measurement = Measurements([90]*12+[151]*12, [.1]*24, "front")
-        _, first = summarize(measurement)
-        self.assertEqual(len(first), 1)
-        _, repeated = summarize(measurement, "Угол в коленном суставе сбоку при разгибании — 145°.")
-        self.assertIn("изменение +6°", repeated[-1])
+    def test_median_peak_ignores_isolated_high_measurement(self):
+        side = pedaling(141)
+        side[4], side[15] = None, 173
+        self.assertEqual(measure_extension(side)[0], 141)
+
+    def test_measured_assessments(self):
+        for peak, label in (
+            (135, "более согнутым"),
+            (140, "в пределах ориентира"),
+            (150, "в пределах ориентира"),
+            (151, "сильнее, чем в ориентире"),
+        ):
+            with self.subTest(peak=peak):
+                metrics = report_metrics(Measurements(pedaling(peak), [.4]*24, "rear"))
+                text, guidance = summarize(metrics)
+                self.assertIn(label, text)
+                self.assertIn(f"{180 - peak}°", text)
+                self.assertIn("(сзади): 0.40", text)
+                self.assertEqual("высоту седла" in guidance[0], not 140 <= peak <= 150)
+
+    def test_comparison_requires_same_measurement_method(self):
+        metrics = report_metrics(Measurements(pedaling(145), [.1]*24, "front"))
+        _, old = summarize(metrics, "Угол в коленном суставе сбоку при разгибании — 130°.")
+        self.assertEqual(len(old), 1)
+        _, repeated = summarize(metrics, "При пиковом разгибании угол в суставе — 141°.")
+        self.assertIn("изменение +4°", repeated[-1])
 
     def test_side_view_uses_one_leg_for_the_whole_clip(self):
         def pose(left, right):
