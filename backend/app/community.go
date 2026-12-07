@@ -6,7 +6,7 @@ import (
 	"strconv"
 )
 
-const profileView = `select jsonb_strip_nulls(to_jsonb(p)||jsonb_build_object('followers',(select count(*) from app.follows where target=p.id),'following',(select count(*) from app.follows where follower=p.id))) from app.profiles p where id=$2 and app.can_view($1,id,visibility)`
+const profileView = `select jsonb_strip_nulls(to_jsonb(p)||jsonb_build_object('followed',exists(select from app.follows where follower=$1 and target=p.id),'moderator',case when p.id=$1 then (select moderator from auth.accounts where id=$1) else false end,'followers',(select count(*) from app.follows where target=p.id),'following',(select count(*) from app.follows where follower=p.id))) from app.profiles p where id=$2 and app.can_view($1,id,visibility)`
 const postView = `select jsonb_strip_nulls(to_jsonb(p)-array['route_id','ride_id'] || jsonb_build_object(
  'route_id',(select id from app.routes where id=p.route_id and app.can_view($1,owner_id,visibility)),
  'ride_id',(select id from app.rides where id=p.ride_id and user_id=$1),
@@ -243,4 +243,23 @@ func (r request) listings() (any, error) {
 		return r.one("update app.listings l set (title,category,description,condition,price_minor,currency,location,photos,attributes)=("+fields+") from "+data+" where l.id=$3 and l.seller_id=$1 returning to_jsonb(l)", r.user, r.body, r.id)
 	}
 	return r.one("insert into app.listings(seller_id,title,category,description,condition,price_minor,currency,location,photos,attributes) select $1,"+fields+" from "+data+" returning to_jsonb(listings)", r.user, r.body)
+}
+
+func (r request) profileCollections() (any, error) {
+	const members = "select jsonb_strip_nulls(jsonb_build_object('user_id',p.id,'display_name',display_name,'avatar_id',case when app.can_view($1,p.id,p.visibility) then avatar_id end)) from app.profiles p "
+	switch r.op {
+	case "findUsers":
+		return r.page(members+"where app.can_view($1,p.id,p.visibility) and p.id<>$1 and p.display_name ilike '%'||$2||'%' order by display_name,p.id", r.user, r.query.Get("q"))
+	case "myFollowers":
+		return r.page(members+"join app.follows f on f.follower=p.id where target=$1 order by p.id", r.user)
+	case "myFollowing":
+		return r.page(members+"join app.follows f on f.target=p.id where follower=$1 order by p.id", r.user)
+	case "myPosts":
+		return r.page(postView+" and p.author_id=$1 order by p.created_at desc,p.id", r.user)
+	case "myChallenges":
+		return r.page(challengeView+" and m.user_id=$1 order by ends_at desc,c.id", r.user)
+	case "myEvents":
+		return r.page(eventView+" where organizer_id=$1 or exists(select from app.event_members where event_id=e.id and user_id=$1) order by starts_at desc,e.id", r.user)
+	}
+	return nil, invalid()
 }

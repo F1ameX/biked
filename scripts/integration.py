@@ -92,7 +92,7 @@ report=call("POST","/reports",b,{"target_type":"listing","target_id":listing,"re
 assert report["status"]=="open"
 call("GET","/moderation/reports",b,expect=403)
 call("POST","/bike-fit/sessions",a,{"client_id":identifier(),"side_video_id":photo,"front_video_id":identifier(),"rear_video_id":identifier(),"bike_model":"Bike","height_cm":175},403)
-for path in ["/routes","/events","/challenges","/rankings?metric=distance_m&starts_at=2026-01-01T00:00:00Z&ends_at=2027-01-01T00:00:00Z","/bike-fit/sessions","/me/notification-preferences"]:
+for path in ["/users?q=bob","/me/following","/me/followers","/me/events","/me/challenges","/me/posts","/routes","/events","/challenges","/rankings?metric=distance_m&starts_at=2026-01-01T00:00:00Z&ends_at=2027-01-01T00:00:00Z","/bike-fit/sessions","/me/notification-preferences"]:
     call("GET",path,a)
 call("DELETE","/auth/sessions/current",a,expect=204)
 call("GET","/me",a,expect=401)

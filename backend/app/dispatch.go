@@ -5,6 +5,8 @@ func (r request) dispatch() (any, int, error) {
 	var e error
 	n := 200
 	switch r.op {
+	case "myEvents", "myPosts", "myChallenges", "myFollowers", "myFollowing", "findUsers":
+		v, e = r.profileCollections()
 	case "getMe", "patchMe", "getUsersById", "getMeStats", "getMeHistory":
 		v, e = r.profile()
 		n = 200

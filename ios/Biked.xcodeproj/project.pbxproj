@@ -1,0 +1,476 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1B8568E4B43C2A4F903A5C9F /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC3FCCD0E49A40F9379D088A /* API.swift */; };
+		1FB64E5DA96F2242051D1F9D /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = A393204E2C18A86D57A876A0 /* Design.swift */; };
+		259139459FFC07E553F7BFBF /* BikedApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 177A5062EE6FBB8433512A1C /* BikedApp.swift */; };
+		2EC7B5D64A8BB3F5214A7EE2 /* Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23D4347D2B30030A22A66890 /* Routes.swift */; };
+		2FCD6A16F5C4442ECF6A2BD0 /* Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EFE1456F077485D612BD816 /* Profile.swift */; };
+		38C98B81F4AF97F9EFF041A4 /* RideJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 703ED59E1C22F9AA3ACD108E /* RideJournal.swift */; };
+		50C905CA58F70D16FE67875B /* Recording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A908B28881209D9C59F244D /* Recording.swift */; };
+		51A91C8B4A7871AF87D5D5D2 /* BikedUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135E3ACDF9FA13A0BB1FB7F8 /* BikedUITests.swift */; };
+		89A7F9E00AEA64B676195924 /* Community.swift in Sources */ = {isa = PBXBuildFile; fileRef = C351D784D0401C9BBAA7D362 /* Community.swift */; };
+		CFBF7B53299D7228E6B2FCFA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4A96D4B9E64E8EC7B49FE25 /* Foundation.framework */; };
+		DF85C1FF411C63BF73EAF7F9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E4A96D4B9E64E8EC7B49FE25 /* Foundation.framework */; };
+		F3B43B3DDACF1AB7DA1A6B58 /* Fit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51F057D01EA2E55C9BC1387 /* Fit.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BC50AE214E648A27FC8B2EC0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BEFD5A7BACFD55EF82D9C8B6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E403E663B6053B2FC94FF584;
+			remoteInfo = Biked;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		05CCFBADF765471F302EB54A /* BikedUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BikedUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		135E3ACDF9FA13A0BB1FB7F8 /* BikedUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BikedUITests.swift; sourceTree = "<group>"; };
+		177A5062EE6FBB8433512A1C /* BikedApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BikedApp.swift; sourceTree = "<group>"; };
+		1A908B28881209D9C59F244D /* Recording.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Recording.swift; sourceTree = "<group>"; };
+		23D4347D2B30030A22A66890 /* Routes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Routes.swift; sourceTree = "<group>"; };
+		703ED59E1C22F9AA3ACD108E /* RideJournal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RideJournal.swift; sourceTree = "<group>"; };
+		8C3B36DA1798467DF230D5DF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		8F1C221251E2A57CA956BA9B /* Biked.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Biked.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9EFE1456F077485D612BD816 /* Profile.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
+		A393204E2C18A86D57A876A0 /* Design.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		C351D784D0401C9BBAA7D362 /* Community.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Community.swift; sourceTree = "<group>"; };
+		C51F057D01EA2E55C9BC1387 /* Fit.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Fit.swift; sourceTree = "<group>"; };
+		DC3FCCD0E49A40F9379D088A /* API.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		E4A96D4B9E64E8EC7B49FE25 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		27C43CBFBB13CE1B3C7FE432 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CFBF7B53299D7228E6B2FCFA /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EDE952B105A80ED2A3DAED89 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DF85C1FF411C63BF73EAF7F9 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		00634CF50EB309A4E1690C01 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				76D9FA72FD6F3A22C6A273E0 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		5924CF48AB14D755F448E6D6 /* Biked */ = {
+			isa = PBXGroup;
+			children = (
+				DC3FCCD0E49A40F9379D088A /* API.swift */,
+				177A5062EE6FBB8433512A1C /* BikedApp.swift */,
+				C351D784D0401C9BBAA7D362 /* Community.swift */,
+				A393204E2C18A86D57A876A0 /* Design.swift */,
+				C51F057D01EA2E55C9BC1387 /* Fit.swift */,
+				9EFE1456F077485D612BD816 /* Profile.swift */,
+				1A908B28881209D9C59F244D /* Recording.swift */,
+				23D4347D2B30030A22A66890 /* Routes.swift */,
+				8C3B36DA1798467DF230D5DF /* Info.plist */,
+			);
+			name = Biked;
+			path = Biked;
+			sourceTree = "<group>";
+		};
+		76D9FA72FD6F3A22C6A273E0 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				E4A96D4B9E64E8EC7B49FE25 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		8CD136C798710BF4BE6BD7A0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8F1C221251E2A57CA956BA9B /* Biked.app */,
+				05CCFBADF765471F302EB54A /* BikedUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B343B774F32D6568349F8C66 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				135E3ACDF9FA13A0BB1FB7F8 /* BikedUITests.swift */,
+			);
+			name = UITests;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		E4DEDCA797DACB8E36D9E6D7 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				703ED59E1C22F9AA3ACD108E /* RideJournal.swift */,
+			);
+			name = Core;
+			path = Core;
+			sourceTree = "<group>";
+		};
+		EBB4AFEEC84ECD7092377117 = {
+			isa = PBXGroup;
+			children = (
+				8CD136C798710BF4BE6BD7A0 /* Products */,
+				00634CF50EB309A4E1690C01 /* Frameworks */,
+				5924CF48AB14D755F448E6D6 /* Biked */,
+				E4DEDCA797DACB8E36D9E6D7 /* Core */,
+				B343B774F32D6568349F8C66 /* UITests */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		86BA4B5C30D0E2CEF15E4CC2 /* BikedUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 843F9A5C891C9552D41C6E42 /* Build configuration list for PBXNativeTarget "BikedUITests" */;
+			buildPhases = (
+				8FE4A611D7A3A0E65933EDBB /* Sources */,
+				EDE952B105A80ED2A3DAED89 /* Frameworks */,
+				706F3B36450B9C5F6CB630B6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D64A5A49BA120D16F727376C /* PBXTargetDependency */,
+			);
+			name = BikedUITests;
+			productName = BikedUITests;
+			productReference = 05CCFBADF765471F302EB54A /* BikedUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E403E663B6053B2FC94FF584 /* Biked */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F8D6A482DD637E597B772015 /* Build configuration list for PBXNativeTarget "Biked" */;
+			buildPhases = (
+				01344FBEB1B9161078E8BA44 /* Sources */,
+				27C43CBFBB13CE1B3C7FE432 /* Frameworks */,
+				4564E9E156BC80543ED29C21 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Biked;
+			productName = Biked;
+			productReference = 8F1C221251E2A57CA956BA9B /* Biked.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BEFD5A7BACFD55EF82D9C8B6 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 264D563AB139BAD01702A7E1 /* Build configuration list for PBXProject "Biked" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = EBB4AFEEC84ECD7092377117;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 8CD136C798710BF4BE6BD7A0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E403E663B6053B2FC94FF584 /* Biked */,
+				86BA4B5C30D0E2CEF15E4CC2 /* BikedUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4564E9E156BC80543ED29C21 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		706F3B36450B9C5F6CB630B6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		01344FBEB1B9161078E8BA44 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1B8568E4B43C2A4F903A5C9F /* API.swift in Sources */,
+				259139459FFC07E553F7BFBF /* BikedApp.swift in Sources */,
+				89A7F9E00AEA64B676195924 /* Community.swift in Sources */,
+				1FB64E5DA96F2242051D1F9D /* Design.swift in Sources */,
+				F3B43B3DDACF1AB7DA1A6B58 /* Fit.swift in Sources */,
+				2FCD6A16F5C4442ECF6A2BD0 /* Profile.swift in Sources */,
+				50C905CA58F70D16FE67875B /* Recording.swift in Sources */,
+				2EC7B5D64A8BB3F5214A7EE2 /* Routes.swift in Sources */,
+				38C98B81F4AF97F9EFF041A4 /* RideJournal.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8FE4A611D7A3A0E65933EDBB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				51A91C8B4A7871AF87D5D5D2 /* BikedUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D64A5A49BA120D16F727376C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Biked;
+			target = E403E663B6053B2FC94FF584 /* Biked */;
+			targetProxy = BC50AE214E648A27FC8B2EC0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		01A6B3E9497E5737B39FB740 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2A55BF58A307948BA4831D00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				BIKED_API_URL = "http://localhost:8080/api/v1";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				INFOPLIST_FILE = Biked/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.biked.ios;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		8779B4689EBF0A4FE34F2652 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				BIKED_API_URL = "http://localhost:8080/api/v1";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				INFOPLIST_FILE = Biked/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.biked.ios;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A9163C78D1A13787F27A94FC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C59D2FE186808D15ADFF16C8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.biked.ios.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Biked;
+			};
+			name = Debug;
+		};
+		E30356A5D31325DFFFDF7218 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.biked.ios.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Biked;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		264D563AB139BAD01702A7E1 /* Build configuration list for PBXProject "Biked" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				01A6B3E9497E5737B39FB740 /* Debug */,
+				A9163C78D1A13787F27A94FC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		843F9A5C891C9552D41C6E42 /* Build configuration list for PBXNativeTarget "BikedUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E30356A5D31325DFFFDF7218 /* Release */,
+				C59D2FE186808D15ADFF16C8 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F8D6A482DD637E597B772015 /* Build configuration list for PBXNativeTarget "Biked" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A55BF58A307948BA4831D00 /* Release */,
+				8779B4689EBF0A4FE34F2652 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BEFD5A7BACFD55EF82D9C8B6 /* Project object */;
+}

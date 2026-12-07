@@ -24,7 +24,8 @@ export AUTH_LISTEN="$AUTH_ADDR" APP_LISTEN="$APP_ADDR" PUBLIC_URL="http://$HTTP_
 export MEDIA_ROOT="$work/media" MEDIA_SIGNING_KEY="$(openssl rand -hex 32)"
 initdb --no-locale -E UTF8 -D "$work/db" > "$work/init.log"
 pg_ctl -D "$work/db" -l "$work/db.log" -o "-h 127.0.0.1 -p $dbport -k '$work'" -w start
-for migration in database/migrations/*.sql; do psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f "$migration" >/dev/null; done
+./database/migrate.sh >/dev/null
+./database/migrate.sh >/dev/null
 for svc in auth app gateway; do go build -o "$work/$svc" "./backend/$svc"; "$work/$svc" >"$work/$svc.log" 2>&1 & pids+=("$!"); done
 for _ in {1..50}; do if curl -fsS "$PUBLIC_URL/api/v1/openapi.json" -o /dev/null 2>/dev/null; then break; fi; sleep .1; done
 python3 scripts/integration.py || { cat "$work/app.log" "$work/gateway.log"; exit 1; }
