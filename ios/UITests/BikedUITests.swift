@@ -48,7 +48,9 @@ final class BikedUITests: XCTestCase {
         XCTAssertTrue(app.textFields["Рост, см"].exists)
         XCTAssertTrue(app.buttons["Сбоку"].exists)
         XCTAssertTrue(app.buttons["Спереди"].exists)
-        XCTAssertTrue(app.buttons["Сзади"].exists)
+        XCTAssertTrue(app.segmentedControls.buttons["Сзади"].exists)
+        app.segmentedControls.buttons["Сзади"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "Сзади").count >= 2)
         XCTAssertFalse(app.buttons["Начать анализ"].isEnabled)
 
         app.tabBars.buttons["Профиль"].tap()

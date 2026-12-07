@@ -18,9 +18,12 @@ class Analyzer(biked_pb2_grpc.BikeFitServicer):
     def Analyze(self, request, context):
         try:
             root = Path(os.environ["MEDIA_ROOT"])
-            ids = [str(UUID(v)) for v in (request.side_id, request.front_id, request.rear_id)]
-            if len(set(ids)) != 3 or request.height_cm <= 0 or not request.bike_model.strip():
-                raise AnalysisError("Нужны три ракурса, рост и модель велосипеда.")
+            if bool(request.front_id) == bool(request.rear_id):
+                raise AnalysisError("Выберите один второй ракурс: спереди или сзади.")
+            second_view = "front" if request.front_id else "rear"
+            ids = [str(UUID(v)) for v in (request.side_id, request.front_id or request.rear_id)]
+            if len(set(ids)) != 2 or request.height_cm <= 0 or not request.bike_model.strip():
+                raise AnalysisError("Нужны два разных видео, рост и модель велосипеда.")
             weights = Path(os.environ.get("POSE_WEIGHTS", "/models/yolo11n-pose.pt"))
             if not weights.is_file():
                 raise AnalysisError("На сервере отсутствуют веса YOLO Pose.")
@@ -33,7 +36,7 @@ class Analyzer(biked_pb2_grpc.BikeFitServicer):
                     if not context.is_active():
                         context.abort(grpc.StatusCode.CANCELLED, "Анализ отменён.")
                     values.append(measure_clip(root / identifier, self.model, i == 0))
-            summary, recommendations = summarize(Measurements(*values), request.previous_summary)
+            summary, recommendations = summarize(Measurements(*values, second_view), request.previous_summary)
             return biked_pb2.FitAnalysis(summary=summary, recommendations=recommendations)
         except (ValueError, OSError) as exc:
             reason = str(exc) if isinstance(exc, AnalysisError) else "Не удалось открыть входные данные."

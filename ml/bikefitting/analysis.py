@@ -27,8 +27,8 @@ def angle(a, b, c):
 @dataclass
 class Measurements:
     side: list
-    front: list
-    rear: list
+    second: list
+    second_view: str
 
 
 def measure_pose(points, side_view):
@@ -89,14 +89,13 @@ def summarize(m: Measurements, previous_summary: str = ""):
     excursion = extension - percentile(m.side, .1)
     if excursion < 15:
         raise AnalysisError("На видеозаписи сбоку недостаточно движения педалей для анализа.")
-    front, rear = median(m.front), median(m.rear)
+    second = median(m.second)
+    view = "спереди" if m.second_view == "front" else "сзади"
     summary = (f"Угол в коленном суставе сбоку при разгибании — {extension:.0f}°. "
                f"Диапазон движения — {excursion:.0f}°. Отклонение колена от линии таз–стопа "
-               f"в долях ширины таза: спереди {front:.2f}, сзади {rear:.2f}.")
-    if abs(front-rear) > .20:
-        guidance = "Измерения спереди и сзади расходятся. Повторите запись с камерой по оси велосипеда."
-    else:
-        guidance = f"При сравнении вариантов посадки используйте измеренный угол {extension:.0f}° как исходное значение и повторите запись при той же нагрузке."
+               f"в долях ширины таза ({view}): {second:.2f}.")
+    guidance = (f"При сравнении вариантов посадки используйте измеренный угол {extension:.0f}° "
+                "как исходное значение и повторите запись при той же нагрузке.")
     recommendations = [guidance]
     previous = re.search(r"при разгибании — (\d{1,3})°", previous_summary)
     if previous:

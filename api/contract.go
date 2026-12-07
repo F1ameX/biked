@@ -8,7 +8,7 @@ import (
 //go:embed biked-openapi.json
 var source []byte
 
-// Contract retains the review attachment on disk and applies the Figma decision to the live API.
+// Contract retains the review attachment on disk and applies the current product requirements to the live API.
 func Contract() (*openapi3.T, error) {
 	doc, err := openapi3.NewLoader().LoadFromData(source)
 	if err != nil {
@@ -19,14 +19,9 @@ func Contract() (*openapi3.T, error) {
 		doc.Components.Schemas[schema].Value.Properties["bio"].Value.MinLength = 0
 	}
 	fit := doc.Components.Schemas["FitInput"].Value
-	video := fit.Properties["side_video_id"]
-	delete(fit.Properties, "second_video_id")
-	delete(fit.Properties, "second_view")
-	fit.Properties["front_video_id"] = video
-	fit.Properties["rear_video_id"] = video
-	fit.Required = []string{"client_id", "side_video_id", "front_video_id", "rear_video_id", "height_cm", "bike_model"}
-	doc.Paths.Find("/bike-fit/sessions").Post.Summary = "Запустить анализ по видео сбоку, спереди и сзади"
-	doc.Paths.Find("/bike-fit/sessions").Post.Description = "Три различных подтверждённых видео владельца, рост и модель велосипеда."
+	fit.Required = []string{"client_id", "side_video_id", "second_video_id", "second_view", "height_cm", "bike_model"}
+	doc.Paths.Find("/bike-fit/sessions").Post.Summary = "Запустить анализ по двум видео"
+	doc.Paths.Find("/bike-fit/sessions").Post.Description = "Два разных подтверждённых видео владельца: сбоку и спереди либо сзади. Также нужны рост и модель велосипеда."
 	// These owner-specific collections and user discovery are present in the screen designs.
 	for _, list := range []struct{ path, id, title, schema string }{
 		{"/users", "findUsers", "Найти велосипедиста", "Member"},

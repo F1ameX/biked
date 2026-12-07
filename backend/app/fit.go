@@ -11,12 +11,15 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
 type fitInput struct {
 	Client string  `json:"client_id"`
 	Side   string  `json:"side_video_id"`
+	Second string  `json:"second_video_id"`
+	View   string  `json:"second_view"`
 	Front  string  `json:"front_video_id"`
 	Rear   string  `json:"rear_video_id"`
 	Height float64 `json:"height_cm"`
@@ -47,10 +50,10 @@ func (r request) fit() (any, error) {
 		return r.one(fitView+" and f.id=$2", r.user, r.id)
 	case "postBikeFitSessions":
 		var in fitInput
-		if json.Unmarshal(r.body, &in) != nil || in.Side == in.Front || in.Side == in.Rear || in.Front == in.Rear || in.Height <= 0 || in.Model == "" {
+		if json.Unmarshal(r.body, &in) != nil || in.Side == "" || in.Second == "" || in.Side == in.Second || (in.View != "front" && in.View != "rear") || in.Height <= 0 || strings.TrimSpace(in.Model) == "" {
 			return nil, invalid()
 		}
-		if e := r.mediaOwned([]string{in.Side, in.Front, in.Rear}, "bikefit"); e != nil {
+		if e := r.mediaOwned([]string{in.Side, in.Second}, "bikefit"); e != nil {
 			return nil, e
 		}
 		var id string
@@ -83,11 +86,21 @@ func (s *service) fitWorker() {
 		}
 		var in fitInput
 		_ = json.Unmarshal(raw, &in)
+		front, rear := in.Second, ""
+		if in.View == "rear" {
+			front, rear = "", in.Second
+		} else if in.Second == "" {
+			// Finish jobs queued by the previous three-video client using its front clip.
+			front = in.Front
+			if front == "" {
+				rear = in.Rear
+			}
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		previousSummary, e := s.previousFitSummary(ctx, id, in.Model)
 		var res *pb.FitAnalysis
 		if e == nil {
-			res, e = ml.Analyze(ctx, &pb.FitRequest{SideId: in.Side, FrontId: in.Front, RearId: in.Rear,
+			res, e = ml.Analyze(ctx, &pb.FitRequest{SideId: in.Side, FrontId: front, RearId: rear,
 				HeightCm: in.Height, BikeModel: in.Model, PreviousSummary: previousSummary})
 		} else {
 			log.Printf("fit history: %v", e)

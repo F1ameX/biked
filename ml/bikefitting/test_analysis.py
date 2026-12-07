@@ -11,15 +11,16 @@ class AnalysisTests(unittest.TestCase):
 
     def test_static_pose(self):
         with self.assertRaises(AnalysisError):
-            summarize(Measurements([100] * 16, [.1]*16, [.1]*16))
+            summarize(Measurements([100] * 16, [.1]*16, "front"))
 
     def test_measured_result(self):
-        text, guidance = summarize(Measurements([90]*12+[151]*12, [.4]*24, [.1]*24))
+        text, guidance = summarize(Measurements([90]*12+[151]*12, [.4]*24, "rear"))
         self.assertIn("151°", text)
-        self.assertIn("камерой", guidance[0])
+        self.assertIn("(сзади): 0.40", text)
+        self.assertIn("151°", guidance[0])
 
     def test_comparison_requires_previous_measurement(self):
-        measurement = Measurements([90]*12+[151]*12, [.1]*24, [.1]*24)
+        measurement = Measurements([90]*12+[151]*12, [.1]*24, "front")
         _, first = summarize(measurement)
         self.assertEqual(len(first), 1)
         _, repeated = summarize(measurement, "Угол в коленном суставе сбоку при разгибании — 145°.")

@@ -22,15 +22,25 @@ struct FitForm:View{
     @EnvironmentObject var api:API
     @State private var height=""
     @State private var model=""
-    @State private var picks:[PhotosPickerItem?]=[nil,nil,nil]
-    @State private var uploaded:[String?]=[nil,nil,nil]
+    @State private var picks:[PhotosPickerItem?]=[nil,nil]
+    @State private var uploaded:[String?]=[nil,nil]
     @State private var busy=false
     @State private var result:Entry?
     @State private var client=UUID()
-    private let views=["Сбоку","Спереди","Сзади"]
+    @State private var secondView = "front"
+    private var views: [String] { ["Сбоку", secondView == "front" ? "Спереди" : "Сзади"] }
     var body:some View{ScrollView{VStack(alignment:.leading,spacing:18){
         Text("БАЙКФИТТИНГ").font(.system(size:22,weight:.bold))
-        Text("Для того, чтобы воспользоваться услугой байкфиттинга, прикрепите видео посадки сбоку, спереди и сзади, а также напишите свою модель велосипеда и рост.")
+        Text("Для того, чтобы воспользоваться услугой байкфиттинга, прикрепите два видео педалирования: сбоку и спереди либо сзади. Укажите модель велосипеда и рост.")
+        Picker("Ракурс второго видео", selection: $secondView) {
+            Text("Спереди").tag("front")
+            Text("Сзади").tag("rear")
+        }.pickerStyle(.segmented)
+        .onChange(of: secondView) { _, _ in
+            picks[1] = nil
+            uploaded[1] = nil
+            client = UUID()
+        }
         HStack{ForEach(views.indices,id:\.self){i in PhotosPicker(selection:$picks[i],matching:.videos){VStack{Image(systemName:picks[i]==nil ? "plus":"checkmark").font(.title);Text(views[i]).font(.caption)}.frame(maxWidth:.infinity,minHeight:100).background(BikedColor.secondary.opacity(0.5),in:RoundedRectangle(cornerRadius:16))}.accessibilityLabel(views[i]).onChange(of:picks[i]){_,_ in uploaded[i]=nil;client=UUID()}}}
         Text("Данные для байкфиттинга").font(.headline).foregroundStyle(BikedColor.accent)
         TextField("Модель велосипеда",text:$model).padding().background(.white,in:RoundedRectangle(cornerRadius:12))
@@ -45,8 +55,8 @@ struct FitForm:View{
             defer{try? FileManager.default.removeItem(at:file.url)}
             uploaded[i]=try await api.upload(file:file.url,mime:file.url.pathExtension.lowercased()=="mov" ? "video/quicktime":"video/mp4",purpose:"bikefit")
         }
-        let ids=uploaded.compactMap{$0};guard ids.count==3 else{return}
-        result=try await api.entry("/bike-fit/sessions","POST",["client_id":client.uuidString,"side_video_id":ids[0],"front_video_id":ids[1],"rear_video_id":ids[2],"height_cm":cm,"bike_model":model])
+        let ids=uploaded.compactMap{$0};guard ids.count==2 else{return}
+        result=try await api.entry("/bike-fit/sessions","POST",["client_id":client.uuidString,"side_video_id":ids[0],"second_video_id":ids[1],"second_view":secondView,"height_cm":cm,"bike_model":model])
     }}
 }
 func fitStatus(_ status:String?)->String{["queued":"В очереди","processing":"Анализ видео","completed":"Анализ завершён","failed":"Ошибка анализа"][status ?? ""] ?? "Неизвестный статус"}

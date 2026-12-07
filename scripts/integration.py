@@ -93,7 +93,16 @@ assert call("GET","/media/"+photo+"/access",b)["read_url"]
 report=call("POST","/reports",b,{"target_type":"listing","target_id":listing,"reason":"Проверка"},201)
 assert report["status"]=="open"
 call("GET","/moderation/reports",b,expect=403)
-call("POST","/bike-fit/sessions",a,{"client_id":identifier(),"side_video_id":photo,"front_video_id":identifier(),"rear_video_id":identifier(),"bike_model":"Bike","height_cm":175},403)
+for view in ("front", "rear"):
+    fit = {"client_id": identifier(), "side_video_id": photo, "second_video_id": identifier(),
+           "second_view": view, "bike_model": "Bike", "height_cm": 175}
+    call("POST", "/bike-fit/sessions", a, fit, 403)
+    call("POST", "/bike-fit/sessions", a, dict(fit, second_video_id=photo), 422)
+    call("POST", "/bike-fit/sessions", a, dict(fit, second_view="side"), 422)
+    clips = [upload(a, "bikefit", "video/mp4", bytes.fromhex("000000146674797069736f6d0000000069736f6d") + bytes([i])) for i in range(2)]
+    job = call("POST", "/bike-fit/sessions", a, dict(fit, side_video_id=clips[0], second_video_id=clips[1]), 202)
+    assert job["status"] == "queued"
+
 for path in ["/users?q=bob","/me/following","/me/followers","/me/events","/me/challenges","/me/posts","/routes","/events","/challenges","/rankings?metric=distance_m&starts_at=2026-01-01T00:00:00Z&ends_at=2027-01-01T00:00:00Z","/bike-fit/sessions","/me/notification-preferences"]:
     call("GET",path,a)
 call("DELETE","/auth/sessions/current",a,expect=204)

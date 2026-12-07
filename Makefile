@@ -1,4 +1,4 @@
-.PHONY: configure up down test integration ios-test ml-test model
+.PHONY: configure up down test integration ios-test ml-test model local
 configure:
 	./scripts/configure.sh
 up:
@@ -19,3 +19,6 @@ model:
 	curl -fL --retry 2 -o .ml-models/yolo11n-pose.pt.tmp https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n-pose.pt
 	shasum -a 256 -c infrastructure/model.sha256
 	mv .ml-models/yolo11n-pose.pt.tmp .ml-models/yolo11n-pose.pt
+
+local:
+	./scripts/run-local.sh
