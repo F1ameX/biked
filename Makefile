@@ -1,4 +1,4 @@
-.PHONY: configure up down test integration ios-test ml-test model local fit-setup fit-local
+.PHONY: configure up down test integration ios-test ml-test model local fit-setup
 configure:
 	./scripts/configure.sh
 up:
@@ -23,12 +23,9 @@ model:
 local:
 	./scripts/run-local.sh
 
-
-fit-setup: model
+fit-setup:
+	test -s .ml-models/yolo11n-pose.pt || $(MAKE) model
 	command -v llama-server >/dev/null || brew install llama.cpp
 	uv venv --allow-existing --python 3.12 .ml-models/venv
 	uv pip install --python .ml-models/venv/bin/python -r ml/bikefitting/requirements.txt
 	./scripts/fetch-fit-llm.sh
-
-fit-local:
-	BIKED_WITH_FIT=1 ./scripts/run-local.sh
