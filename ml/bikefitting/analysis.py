@@ -144,11 +144,11 @@ def report_metrics(m: Measurements):
     flexion = 180 - extension
     low, high = KNEE_FLEXION_REFERENCE
     if flexion > high:
-        assessment = "Колено остаётся более согнутым, чем в ориентире"
+        assessment = "Угол сгибания колена выше рекомендуемого диапазона"
     elif flexion < low:
-        assessment = "Колено разгибается сильнее, чем в ориентире"
+        assessment = "Угол сгибания колена ниже рекомендуемого диапазона"
     else:
-        assessment = "Сгибание колена в пределах ориентира"
+        assessment = "Угол сгибания колена в рекомендуемом диапазоне"
     return {
         "knee_extension_deg": extension,
         "knee_flexion_deg": flexion,
@@ -177,7 +177,7 @@ def saddle_action(flexion):
     if plan == "keep":
         return "Оставьте текущую высоту седла."
     if plan == "borderline":
-        return "Пока оставьте высоту седла. Замер близок к границе ориентира."
+        return "Пока оставьте высоту седла. Замер близок к границе рекомендуемого диапазона."
 
     direction = "поднять" if plan == "raise" else "опустить"
     return (f"Отметьте текущую высоту и попробуйте {direction} седло на {step} мм. "
@@ -192,7 +192,7 @@ def summarize(metrics, previous_summary: str = ""):
     low, high = KNEE_FLEXION_REFERENCE
     view = "спереди" if metrics["second_view"] == "front" else "сзади"
     summary = (f"{metrics['knee_flexion_assessment']}. При {EXTENSION_LABEL} угол в суставе — "
-               f"{extension}°, сгибание от прямой ноги — {flexion}° (ориентир {low}–{high}°). "
+               f"{extension}°, сгибание от прямой ноги — {flexion}° (рекомендуемый диапазон {low}–{high}°). "
                f"Диапазон движения — {excursion}°. Отклонение колена от линии таз–стопа "
                f"в долях ширины таза ({view}): {offset:.2f}.")
     recommendations = [saddle_action(flexion)]

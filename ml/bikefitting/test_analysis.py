@@ -31,10 +31,10 @@ class AnalysisTests(unittest.TestCase):
 
     def test_measured_assessments(self):
         for peak, label in (
-            (135, "более согнутым"),
-            (140, "в пределах ориентира"),
-            (150, "в пределах ориентира"),
-            (151, "сильнее, чем в ориентире"),
+            (135, "выше рекомендуемого диапазона"),
+            (140, "в рекомендуемом диапазоне"),
+            (150, "в рекомендуемом диапазоне"),
+            (151, "ниже рекомендуемого диапазона"),
         ):
             with self.subTest(peak=peak):
                 metrics = report_metrics(Measurements(pedaling(peak), [.4]*24, "rear"))

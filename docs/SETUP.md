@@ -52,6 +52,6 @@ make fit-setup
 make fit-local
 ```
 
-Нужны Go 1.26+, PostgreSQL 17, Homebrew и uv. Подготовка устанавливает Python-зависимости и llama.cpp и проверяет контрольные суммы весов YOLO11n Pose и Qwen3-4B-Instruct-2507 Q4_K_M. Вес Qwen занимает около 2,5 ГБ. `make fit-local` запускает оба анализатора, API и временный PostgreSQL на loopback. Откройте Biked в симуляторе после сообщения «Байкфит: YOLO и локальная Qwen готовы». Сценарии обработки файлов, оценка сгибания колена, рекомендации по высоте седла и видео до и после настройки описаны в [BIKE_FIT_TEST.md](BIKE_FIT_TEST.md).
+Нужны Go 1.26+, PostgreSQL 17, Homebrew и uv. Подготовка устанавливает Python-зависимости и llama.cpp и проверяет контрольные суммы весов YOLO11n Pose и Qwen3-4B-Instruct-2507 Q4_K_M. Вес Qwen занимает около 2,5 ГБ. `make fit-local` запускает оба анализатора, API и временный PostgreSQL на loopback. Откройте Biked в симуляторе после сообщения «Байкфит: YOLO и локальная Qwen готовы». Сценарии обработки файлов, оценка сгибания колена по рекомендуемому диапазону, рекомендации по высоте седла и видео до и после настройки описаны в [BIKE_FIT_TEST.md](BIKE_FIT_TEST.md).
 
 Если уже занят 8080, можно поднять отдельный стек командой `BIKED_LOCAL_PORT=18080 make fit-local` и задать для сборки iOS `BIKED_API_URL=http://localhost:18080/api/v1`.

@@ -70,9 +70,9 @@ if args.reference_side:
     # A shared rear clip exercises the two-video upload without changing the side comparator.
     rear = args.samples / "positive-rear.mp4"
     run_sample("before", token, args.reference_side / "attempt-1.mp4", rear,
-               assessment="Колено остаётся более согнутым", action="поднять седло на 5 мм")
+               assessment="Угол сгибания колена выше рекомендуемого диапазона", action="поднять седло на 5 мм")
     after = run_sample("after", token, args.reference_side / "attempt-2.mp4", rear,
-                       assessment="Сгибание колена в пределах ориентира", action="Оставьте текущую высоту")
+                       assessment="Угол сгибания колена в рекомендуемом диапазоне", action="Оставьте текущую высоту")
     if not any("изменение +" in text for text in after["result"]["recommendations"]):
         raise RuntimeError("Expected a higher extension angle in the second report")
 else:
