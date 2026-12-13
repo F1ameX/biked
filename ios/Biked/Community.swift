@@ -30,7 +30,12 @@ struct CommunityScreen: View {
                 switch section {
                 case 0: PostCard(item:item){revision += 1}
                 case 1: ChallengeCard(item:item){revision += 1}
-                case 2: NavigationLink {EventDetail(id:item.id)} label:{SummaryRow(item:item,subtitle:item.text("meeting_place"))}
+                case 2:
+                    NavigationLink { EventDetail(id: item.id) } label: {
+                        let status = item.text("registration") == "ended" ? "Завершён" :
+                            (item.flag("joined") ? "Вы участвуете" : "Запись открыта")
+                        SummaryRow(item: item, subtitle: eventDate(item) + " · " + status + "\n" + (item.text("meeting_place") ?? ""))
+                    }
                 default: NavigationLink {ListingDetail(item:item)} label:{SummaryRow(item:item,subtitle:price(item))}
                 }
             }
@@ -70,18 +75,101 @@ struct PostCard: View {
         if let routeID = item.text("route_id") { AttachedRouteLink(id: routeID) }
         HStack(spacing:18) {
             Button {Task{await api.perform{_ = try await api.data("/posts/"+item.id+"/like",item.flag("liked") ? "DELETE":"PUT");refresh()}}} label:{Label("\(Int(item.number("likes")))",systemImage:item.flag("liked") ? "heart.fill":"heart")}
-            NavigationLink {CommentsScreen(post:item.id)} label:{Label("\(Int(item.number("comments")))",systemImage:"bubble.left")}
+            NavigationLink {CommentsScreen(post:item.id)} label:{Label("\(Int(item.number("comments")))",systemImage:"bubble.left")}.accessibilityLabel("Комментарии")
             Spacer();ReportButton(kind:"post",id:item.id)
         }
     }.padding(14).background(.white.opacity(0.7),in:RoundedRectangle(cornerRadius:16)) }
 }
+private struct CommentRow: View {
+    @EnvironmentObject var api: API
+    let item: Entry
+    @State private var author: Entry?
+
+    private var authorID: String { item.text("author_id") ?? "" }
+    private var name: String { author?.text("display_name") ?? "Пользователь" }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            NavigationLink {
+                MemberScreen(id: authorID)
+            } label: {
+                ZStack {
+                    Circle().fill(BikedColor.secondary)
+                    if let avatar = author?.text("avatar_id") {
+                        PrivateImage(id: avatar).id(avatar)
+                    } else {
+                        Image(systemName: "person.fill").foregroundStyle(BikedColor.ink)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .clipShape(Circle())
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Профиль автора, " + name)
+            .disabled(authorID.isEmpty)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(name).font(.subheadline.bold())
+                Text(item.text("text") ?? "").fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .background(BikedColor.primary.opacity(0.19), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: authorID) {
+            author = nil
+            guard !authorID.isEmpty else { return }
+            let profile = try? await api.entry("/users/" + authorID)
+            if !Task.isCancelled { author = profile }
+        }
+    }
+}
+
 struct CommentsScreen: View {
-    @EnvironmentObject var api: API;let post:String;@State private var text=""
-    @State private var revision=0
-    var body:some View{VStack{
-        RemoteList(path:"/posts/"+post+"/comments",revision:revision,empty:"Комментариев пока нет"){item in Text(item.text("text") ?? "").frame(maxWidth:.infinity,alignment:.leading)}
-        HStack{TextField("Комментарий",text:$text);Button("Отправить"){Task{await api.perform{_ = try await api.entry("/posts/"+post+"/comments","POST",["text":text]);text="";revision+=1}}}.disabled(text.isEmpty)}.padding()
-    }.navigationTitle("Комментарии")}
+    @EnvironmentObject var api: API
+    let post: String
+    @State private var text = ""
+    @State private var revision = 0
+    @State private var sending = false
+    private var path: String { "/posts/" + post + "/comments" }
+    private var draft: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            RemoteList(path: path, revision: revision, empty: "Комментариев пока нет") {
+                CommentRow(item: $0)
+            }
+            Divider()
+            HStack(alignment: .bottom, spacing: 10) {
+                TextField("Комментарий", text: $text, axis: .vertical)
+                    .lineLimit(1...5).padding(12)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 18))
+                    .disabled(sending)
+                Button {
+                    sending = true
+                    Task {
+                        defer { sending = false }
+                        await api.perform {
+                            _ = try await api.entry(path, "POST", ["text": draft])
+                            text = ""
+                            revision += 1
+                        }
+                    }
+                } label: {
+                    Image(systemName: "arrow.up").font(.title3.bold())
+                        .frame(width: 44, height: 44).foregroundStyle(.white)
+                        .background(draft.isEmpty ? BikedColor.secondary : BikedColor.primary, in: Circle())
+                }
+                .accessibilityLabel("Отправить")
+                .disabled(draft.isEmpty || sending)
+            }
+            .padding()
+        }
+        .foregroundStyle(BikedColor.ink)
+        .background(BikedColor.background)
+        .navigationTitle("Комментарии")
+    }
 }
 struct ChallengeCard: View {
     @EnvironmentObject var api: API;let item:Entry;let refresh:()->Void
@@ -91,6 +179,14 @@ struct ChallengeCard: View {
         if !item.flag("joined"){Button("Принять участие"){Task{await api.perform{_ = try await api.data("/challenges/"+item.id+"/membership","PUT");refresh()}}}}
     }.padding(14)}
 }
+private func eventDate(_ item: Entry) -> String {
+    let raw = item.text("starts_at") ?? ""
+    let parser = ISO8601DateFormatter()
+    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    guard let date = parser.date(from: raw) ?? ISO8601DateFormatter().date(from: raw) else { return raw }
+    return date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "ru_RU")))
+}
+
 struct EventDetail: View {
     @EnvironmentObject var api: API
     let id: String
@@ -106,7 +202,7 @@ struct EventDetail: View {
                 Text(item.text("title") ?? "").font(.title2)
                 Text(item.text("description") ?? "")
                 Text(item.text("meeting_place") ?? "")
-                Text(item.text("starts_at") ?? "").font(.caption)
+                Text(eventDate(item)).font(.subheadline)
                 if let routeID = item.text("route_id") { AttachedRouteLink(id: routeID) }
                 if let conditions = item.text("conditions") { Text(conditions) }
 

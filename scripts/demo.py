@@ -183,7 +183,12 @@ def main():
                 raise
             time.sleep(1)
 
-    run_sql(sql_command, (ROOT / "database" / "demo" / "001_seed.sql").read_text(encoding="utf-8"), env)
+    fixtures = ROOT / "database" / "demo"
+    plans = json.loads((fixtures / "routes.json").read_text(encoding="utf-8"))
+    # Pass a quoted psql variable on stdin to avoid platform limits on command length.
+    value = json.dumps(plans, separators=(",", ":")).replace("'", "''")
+    seed = (fixtures / "001_seed.sql").read_text(encoding="utf-8")
+    run_sql(sql_command, f"\\set plans '{value}'\n" + seed, env)
     load_media(api, sql_command, env)
     print(f"Демо готово: {api.base}. Вход: F1amex / {PASSWORD}")
 
