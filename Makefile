@@ -1,4 +1,4 @@
-.PHONY: configure up down test integration ios-test ml-test model local fit-setup
+.PHONY: configure up down test integration ios-test ml-test model local fit-setup demo
 configure:
 	./scripts/configure.sh
 up:
@@ -22,6 +22,9 @@ model:
 
 local:
 	./scripts/run-local.sh
+
+demo:
+	python3 scripts/demo.py
 
 fit-setup:
 	test -s .ml-models/yolo11n-pose.pt || $(MAKE) model

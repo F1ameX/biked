@@ -4,4 +4,6 @@ ios
 .ml-models
 .media
 .env
+.env.demo
+demo/assets
 **/__pycache__
