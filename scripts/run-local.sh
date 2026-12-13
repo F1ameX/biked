@@ -88,6 +88,9 @@ done
 
 for _ in {1..50}; do
     if curl -fsS --max-time 1 "$PUBLIC_URL/api/v1/openapi.json" -o /dev/null 2>/dev/null; then
+        if [[ "${BIKED_LOCAL_DEMO:-1}" != 0 ]]; then
+            BIKED_DEMO_DATABASE_URL="$DATABASE_URL" python3 scripts/demo.py --existing --api-url "$PUBLIC_URL/api/v1"
+        fi
         echo "Biked API готов: $PUBLIC_URL/api/v1"
         echo "Байкфит: YOLO и локальная Qwen готовы. Логи: $runtime"
         while kill -0 "${pids[@]}" 2>/dev/null; do sleep 1; done
