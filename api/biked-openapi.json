@@ -2380,7 +2380,7 @@
           "Цели и события"
         ],
         "summary": "Отменить своё участие",
-        "description": "Отменить своё участие.",
+        "description": "Отменить своё участие до начала выезда. После начала — 409 REGISTRATION_CLOSED.",
         "operationId": "deleteEventsByIdMembership",
         "parameters": [
           {
@@ -2408,6 +2408,9 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
           },
           "422": {
             "$ref": "#/components/responses/E422"

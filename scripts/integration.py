@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import subprocess
 import uuid
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -65,8 +66,30 @@ assert call("GET", "/posts/"+post,b)["likes"] == 1
 call("POST", "/posts/"+post+"/comments", b, {"text":"Отлично"}, 201)
 assert len(call("GET", "/me/notifications",a)["items"]) == 2
 event = call("POST", "/events", a, {"title":"Заезд","description":"Парк","starts_at":"2099-12-01T10:00:00Z","meeting_place":"Вход"},201)["id"]
-call("PUT","/events/"+event+"/membership",b,expect=204)
-assert len(call("GET","/events/"+event+"/participants",b)["items"]) == 2
+event_path = "/events/" + event
+membership = event_path + "/membership"
+participants = event_path + "/participants"
+call("PUT", membership, b, expect=204)
+assert {item["user_id"] for item in call("GET", participants, b)["items"]} == {alice["user_id"], bob["user_id"]}
+call("DELETE", membership, b, expect=204)
+call("DELETE", membership, b, expect=204)
+left = call("GET", event_path, b)
+assert not left["joined"] and left["participants"] == 1
+call("GET", participants, b, expect=403)
+assert [item["user_id"] for item in call("GET", participants, a)["items"]] == [alice["user_id"]]
+call("PUT", membership, b, expect=204)
+call("PUT", membership, b, expect=204)
+assert call("GET", event_path, b)["participants"] == 2
+
+subprocess.run(["psql", "-Xq", "-v", "ON_ERROR_STOP=1", os.environ["DATABASE_URL"], "-c",
+                f"update app.events set starts_at = now() - interval '1 minute' where id = '{uuid.UUID(event)}'"], check=True)
+assert call("GET", event_path, b)["registration"] == "ended"
+call("DELETE", membership, b, expect=409)
+call("PUT", membership, b, expect=204)
+charlie = create("charlie")
+assert call("PUT", membership, charlie["token"], expect=409)
+assert call("GET", event_path, b)["joined"]
+assert {item["user_id"] for item in call("GET", participants, b)["items"]} == {alice["user_id"], bob["user_id"]}
 goal = call("POST","/me/goals",a,{"title":"Первая поездка","metric":"ride_count","target":1,"starts_at":"2026-11-01T00:00:00Z","ends_at":"2027-01-01T00:00:00Z"},201)
 assert goal["progress"] == 1 and len(call("GET","/me/achievements",a)["items"]) == 1
 chat = call("POST","/chats",a,{"peer_id":bob["user_id"]})["id"]
@@ -107,4 +130,4 @@ for path in ["/users?q=bob","/me/following","/me/followers","/me/events","/me/ch
     call("GET",path,a)
 call("DELETE","/auth/sessions/current",a,expect=204)
 call("GET","/me",a,expect=401)
-print("Passed REST integration scenarios for two cyclists")
+print("Passed REST integration scenarios")

@@ -164,18 +164,24 @@ func (r request) events() (any, error) {
 			return nil, problem{403, "MEMBERS_ONLY"}
 		}
 		return r.page("select jsonb_strip_nulls(jsonb_build_object('user_id',p.id,'display_name',display_name,'avatar_id',avatar_id)) from app.event_members m join app.profiles p on p.id=m.user_id where event_id=$1 order by p.id", r.id)
-	case "putEventsByIdMembership":
-		var open bool
-		e := r.tx.QueryRow(r.Context, "select starts_at>now() from app.events where id=$1 for share", r.id).Scan(&open)
+	case "putEventsByIdMembership", "deleteEventsByIdMembership":
+		var open, joined bool
+		e := r.tx.QueryRow(r.Context, `select starts_at>now(),
+ exists(select from app.event_members where event_id=e.id and user_id=$2)
+ from app.events e where id=$1 for share`, r.id, r.user).Scan(&open, &joined)
 		if e != nil {
 			return nil, e
 		}
 		if !open {
-			return nil, problem{409, "EVENT_CLOSED"}
+			if r.op == "putEventsByIdMembership" && joined {
+				return nil, nil
+			}
+			return nil, problem{409, "REGISTRATION_CLOSED"}
+		}
+		if r.op == "deleteEventsByIdMembership" {
+			return nil, r.exec("delete from app.event_members where event_id=$1 and user_id=$2", r.id, r.user)
 		}
 		return nil, r.exec("insert into app.event_members(event_id,user_id) values($1,$2) on conflict do nothing", r.id, r.user)
-	case "deleteEventsByIdMembership":
-		return nil, r.exec("delete from app.event_members where event_id=$1 and user_id=$2", r.id, r.user)
 	}
 	return nil, invalid()
 }

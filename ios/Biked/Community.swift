@@ -92,15 +92,69 @@ struct ChallengeCard: View {
     }.padding(14)}
 }
 struct EventDetail: View {
-    @EnvironmentObject var api: API;let id:String;@State private var item:Entry?;@State private var revision=0
-    var body:some View{VStack(alignment:.leading,spacing:12){if let item {
-        Text(item.text("title") ?? "").font(.title2);Text(item.text("description") ?? "");Text(item.text("meeting_place") ?? "");Text(item.text("starts_at") ?? "").font(.caption)
-        if let routeID = item.text("route_id") { AttachedRouteLink(id: routeID) }
-        if let conditions = item.text("conditions") { Text(conditions) }
-        ActionButton(item.flag("joined") ? "Отменить участие":"Принять участие"){Task{await api.perform{_ = try await api.data("/events/"+id+"/membership",item.flag("joined") ? "DELETE":"PUT");revision+=1}}}
-        if item.flag("joined"){Text("Участники").font(.headline);RemoteList(path:"/events/"+id+"/participants",revision:revision){member in Text(member.text("display_name") ?? "")}}
-        ReportButton(kind:"event",id:id)
-    }else{ProgressView()};Spacer()}.padding().task(id:revision){await api.perform{item=try await api.entry("/events/"+id)}}.navigationTitle("Мероприятие")}
+    @EnvironmentObject var api: API
+    let id: String
+    @State private var item: Entry?
+    @State private var revision = 0
+    @State private var updatingMembership = false
+
+    private var path: String { "/events/" + id }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let item {
+                Text(item.text("title") ?? "").font(.title2)
+                Text(item.text("description") ?? "")
+                Text(item.text("meeting_place") ?? "")
+                Text(item.text("starts_at") ?? "").font(.caption)
+                if let routeID = item.text("route_id") { AttachedRouteLink(id: routeID) }
+                if let conditions = item.text("conditions") { Text(conditions) }
+
+                if item.text("registration") == "open" {
+                    ActionButton(item.flag("joined") ? "Отменить участие" : "Принять участие") {
+                        Task { await updateMembership(joined: item.flag("joined")) }
+                    }
+                    .disabled(updatingMembership)
+                } else {
+                    Text(item.text("registration") == "ended" ? "Выезд завершён" : "Регистрация закрыта")
+                        .foregroundStyle(.secondary)
+                }
+
+                Text("Участники: \(Int(item.number("participants")))").font(.headline)
+                if item.flag("joined") {
+                    RemoteList(path: path + "/participants", revision: revision) { member in
+                        Text(member.text("display_name") ?? "")
+                    }
+                } else if item.text("registration") == "open" && item.number("participants") > 0 {
+                    Text("Имена участников доступны после записи на выезд.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ReportButton(kind: "event", id: id)
+            } else {
+                ProgressView()
+            }
+            Spacer()
+        }
+        .padding()
+        .task { await api.perform { item = try await api.entry(path) } }
+        .navigationTitle("Мероприятие")
+    }
+
+    private func updateMembership(joined: Bool) async {
+        guard !updatingMembership else { return }
+        updatingMembership = true
+        defer { updatingMembership = false }
+        await api.perform {
+            do {
+                _ = try await api.data(path + "/membership", joined ? "DELETE" : "PUT")
+            } catch APIError.response(409, let code) where code == "REGISTRATION_CLOSED" || code == "EVENT_CLOSED" {
+                item = try await api.entry(path)
+                return
+            }
+            item = try await api.entry(path)
+            revision += 1
+        }
+    }
 }
 struct ListingDetail:View {
     @EnvironmentObject var api: API;let item:Entry;@State private var chat:Entry?
